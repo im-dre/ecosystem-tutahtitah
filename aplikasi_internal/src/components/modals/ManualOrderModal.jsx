@@ -21,6 +21,7 @@ const ManualOrderModal = ({
   customersList = [],
   couriersList = [],
   activeCourierCounts = {},
+  onOpen,
 }) => {
   const [showCustSuggestions, setShowCustSuggestions] = useState(false);
   
@@ -50,6 +51,7 @@ const ManualOrderModal = ({
   // Initialize form state when opened
   useEffect(() => {
     if (isOpen) {
+      void onOpen?.();
       setManualForm((prev) => ({ ...prev, type: "" })); // Force empty to require selection
       // eslint-disable-next-line react-hooks/set-state-in-effect -- reset local form state when the modal opens.
       setHybridMode("cepat");
@@ -57,7 +59,7 @@ const ManualOrderModal = ({
       setOjekJemput(""); setOjekTujuan(""); setOjekNote(""); setOjekTitipan(""); setShowOjekTitipan(false);
       setKirimBarang(""); setKirimAmbil(""); setKirimTujuan(""); setKirimPenerima(""); setKirimNote(""); setKirimTitipan(""); setShowKirimTitipan(false);
     }
-  }, [isOpen, setManualForm]);
+  }, [isOpen, onOpen, setManualForm]);
 
   // Auto-compiler dihilangkan, kompilasi dipindah ke saat submit (UX Refinement)
 

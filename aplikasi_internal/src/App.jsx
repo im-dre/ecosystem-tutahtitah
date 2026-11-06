@@ -51,6 +51,11 @@ import AdminRiwayatTab from "./pages/admin/AdminRiwayatTab";
 import AdminLaporanTab from "./pages/admin/AdminLaporanTab";
 // [LEVEL 4 #15] Tab Operasional Admin di-extract ke pages/admin/
 import AdminOperasionalTab from "./pages/admin/AdminOperasionalTab";
+import DailyAttendanceMonitor from "./modules/attendance/admin/DailyAttendanceMonitor";
+import WeeklyPayrollSettlement from "./modules/attendance/admin/WeeklyPayrollSettlement";
+import LeaveApprovalManager from "./modules/attendance/admin/LeaveApprovalManager";
+import AttendanceSettingsPanel from "./modules/attendance/admin/AttendanceSettingsPanel";
+import CourierAttendanceTab from "./modules/attendance/courier/CourierAttendanceTab";
 
 const NOTIF_SOUND_URL = import.meta.env.VITE_NOTIF_SOUND_URL || "https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3";
 
@@ -111,6 +116,7 @@ export default function App() {
     const [customOrderMerchantId, setCustomOrderMerchantId] = useState(null);
 
     const [adminMainTab, setAdminMainTab] = useState('operasional');
+    const [adminTimSubTab, setAdminTimSubTab] = useState('members');
     const [adminOperasionalTab, setAdminOperasionalTab] = useState('pending');
     const [adminOperasionalSubTab, setAdminOperasionalSubTab] = useState('Semua');
     const [courierTugasSubTab, setCourierTugasSubTab] = useState('Semua');
@@ -522,6 +528,12 @@ export default function App() {
         }
     };
 
+    const handleCourierAttendanceOnlineChange = (isOnline) => {
+        setUser(prev => prev ? { ...prev, is_online: isOnline } : prev);
+        setCourierProfile(prev => prev ? { ...prev, is_online: isOnline } : prev);
+        setCouriersList(prev => prev.map(courier => courier.id === user?.id ? { ...courier, is_online: isOnline } : courier));
+    };
+
     const submitCourierSettings = async (e) => {
         e.preventDefault();
         const f = courierSettingsForm;
@@ -887,6 +899,15 @@ export default function App() {
         if (employeesResult.error) throw employeesResult.error;
         setCouriersList(couriersResult.data || []);
         setAllEmployees(employeesResult.data || []);
+    }, []);
+
+    const refreshManualOrderCouriers = useCallback(async () => {
+        const { data, error } = await supabase
+            .from("employees")
+            .select("id, full_name, pin, role, warning_points, bank_name, account_number, bank_name_2, account_number_2, is_super_admin, is_online")
+            .eq("role", "courier")
+            .limit(500);
+        if (!error) setCouriersList(data || []);
     }, []);
 
     const fetchCustomers = useCallback(async () => {
@@ -2056,16 +2077,26 @@ export default function App() {
                             {/* TAB HRD / MANAJEMEN TIM KHUSUS ADMIN */}
                             {/* ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ [LEVEL 2 #10] Di-extract ke src/pages/admin/AdminTimTab.jsx */}
                             {adminMainTab === 'tim' && (
-                                <AdminTimTab
-                                    allEmployees={allEmployees}
-                                    hrSearch={hrSearch}
-                                    setHrSearch={setHrSearch}
-                                    courierRatingStats={courierRatingStats}
-                                    onAddEmployee={() => { setHrForm({ id: null, role: 'courier', full_name: '', email: '', phone: '', pin: '', bank_name: '', account_number: '', bank_name_2: '', account_number_2: '' }); setIsHrModalOpen(true); }}
-                                    onEditEmployee={openEditEmployee}
-                                    onDeleteEmployee={handleDeleteEmployee}
-                                    onRestoreEmployee={handleRestoreEmployee}
-                                />
+                                <div className="space-y-4">
+                                    <div className="flex gap-2 overflow-x-auto whitespace-nowrap hide-scrollbar border-b border-slate-200 pb-2">
+                                        <button onClick={() => setAdminTimSubTab('members')} className={`rounded-xl px-4 py-2 text-xs font-bold ${adminTimSubTab === 'members' ? 'bg-blue-800 text-white' : 'bg-white text-blue-800 border border-blue-100'}`}>👥 Anggota Tim</button>
+                                        {user.is_super_admin === true && [['daily', '⏱️ Absensi'], ['weekly', '💰 Gaji Mingguan'], ['leave', '📅 Izin & Cuti'], ['settings', '⚙️ Aturan & Shift']].map(([key, label]) => <button key={key} onClick={() => setAdminTimSubTab(key)} className={`rounded-xl px-4 py-2 text-xs font-bold ${adminTimSubTab === key ? 'bg-blue-800 text-white' : 'bg-white text-blue-800 border border-blue-100'}`}>{label}</button>)}
+                                    </div>
+                                    {adminTimSubTab === 'members' && <AdminTimTab
+                                        allEmployees={allEmployees}
+                                        hrSearch={hrSearch}
+                                        setHrSearch={setHrSearch}
+                                        courierRatingStats={courierRatingStats}
+                                        onAddEmployee={() => { setHrForm({ id: null, role: 'courier', full_name: '', email: '', phone: '', pin: '', bank_name: '', account_number: '', bank_name_2: '', account_number_2: '' }); setIsHrModalOpen(true); }}
+                                        onEditEmployee={openEditEmployee}
+                                        onDeleteEmployee={handleDeleteEmployee}
+                                        onRestoreEmployee={handleRestoreEmployee}
+                                    />}
+                                    {adminTimSubTab === 'daily' && user.is_super_admin === true && <DailyAttendanceMonitor currentUser={user} />}
+                                    {adminTimSubTab === 'weekly' && user.is_super_admin === true && <WeeklyPayrollSettlement currentUser={user} />}
+                                    {adminTimSubTab === 'leave' && user.is_super_admin === true && <LeaveApprovalManager currentUser={user} />}
+                                    {adminTimSubTab === 'settings' && user.is_super_admin === true && <AttendanceSettingsPanel currentUser={user} />}
+                                </div>
                             )}
 
                             {/* ====================================================== */}
@@ -2291,6 +2322,9 @@ export default function App() {
                                     />
                                 )}
 
+                                {/* TAB ABSENSI & GAJI */}
+                                {courierMainTab === 'attendance' && <CourierAttendanceTab currentUser={user} onOnlineStatusChange={handleCourierAttendanceOnlineChange} />}
+
                                 {/* TAB RIWAYAT */}
                                 {courierMainTab === 'riwayat' && (
                                     <CourierRiwayatTab
@@ -2488,6 +2522,7 @@ export default function App() {
                 customersList={customersList}
                 couriersList={couriersList}
                 activeCourierCounts={activeCourierCounts}
+                onOpen={refreshManualOrderCouriers}
             />
 
 

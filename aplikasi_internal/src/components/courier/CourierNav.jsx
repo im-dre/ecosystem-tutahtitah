@@ -4,6 +4,7 @@ const CourierNav = ({ courierMainTab, setCourierMainTab, activeOrdersCount, forw
         { key: 'tugas', icon: '/dekstop-icon.webp', label: 'Live Orderan', badge: activeOrdersCount },
         { key: 'riwayat', icon: '/clock-icon.webp', label: 'Riwayat Order' },
         { key: 'analitik', icon: '/chart-icon.webp', label: 'Laporan Analitik', badge: forwardedReportsCount },
+        { key: 'attendance', emoji: '⏱️', label: 'Absensi & Gaji' },
         { key: 'chat', emoji: '💬', label: 'Chat', badge: unreadChatCount },
         { key: 'profil', icon: '/avatar-icon.webp', label: 'Profil Kurir' },
     ];
@@ -79,6 +80,7 @@ const CourierNav = ({ courierMainTab, setCourierMainTab, activeOrdersCount, forw
 
                 {[{ key: 'riwayat', icon: '/clock-icon.webp', label: 'Riwayat' },
                 { key: 'analitik', icon: '/chart-icon.webp', label: 'Analitik' },
+                { key: 'attendance', emoji: '⏱️', label: 'Absen' },
                 { key: 'chat', emoji: '💬', label: 'Chat' },
                 { key: 'profil', icon: '/avatar-icon.webp', label: 'Profil' }].map(({ key, icon, emoji, label }) => (
                     <button key={key} onClick={() => setCourierMainTab(key)}

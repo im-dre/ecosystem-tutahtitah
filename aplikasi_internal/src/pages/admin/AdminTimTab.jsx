@@ -123,7 +123,7 @@ export default function AdminTimTab({ allEmployees, hrSearch, setHrSearch, couri
                                     <div className="w-2 h-2 rounded-full bg-emerald-500"></div>
                                     <h3 className="font-bold text-gray-800 text-sm">Anggota Aktif ({activeList.length})</h3>
                                 </div>
-                                <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
                                     {activeList.map(emp => <EmployeeCard key={emp.id} emp={emp} courierRatingStats={courierRatingStats} onEditEmployee={onEditEmployee} onDeleteEmployee={onDeleteEmployee} onRestoreEmployee={onRestoreEmployee} />)}
                                 </div>
                             </div>
@@ -136,7 +136,7 @@ export default function AdminTimTab({ allEmployees, hrSearch, setHrSearch, couri
                                     <div className="w-2 h-2 rounded-full bg-red-500"></div>
                                     <h3 className="font-bold text-gray-800 text-sm">Anggota Dinonaktifkan ({inactiveList.length})</h3>
                                 </div>
-                                <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 opacity-75">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 opacity-75">
                                     {inactiveList.map(emp => <EmployeeCard key={emp.id} emp={emp} courierRatingStats={courierRatingStats} onEditEmployee={onEditEmployee} onDeleteEmployee={onDeleteEmployee} onRestoreEmployee={onRestoreEmployee} />)}
                                 </div>
                             </div>
