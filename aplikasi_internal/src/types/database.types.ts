@@ -918,6 +918,9 @@ export type Database = {
       rpc_superadmin_set_courier_config: { Args: { p_admin_id: string; p_courier_id: string; p_default_shift_code: string; p_is_fine_exempt: boolean }; Returns: Json }
       rpc_superadmin_review_leave: { Args: { p_admin_id: string; p_leave_id: string; p_status: string; p_admin_notes?: string }; Returns: Json }
       rpc_get_weekly_payroll_summary: { Args: { p_week_start?: string; p_week_end?: string; p_courier_id?: string }; Returns: Json[] }
+      rpc_superadmin_finalize_weekly_settlement: { Args: { p_admin_id: string; p_week_start: string; p_week_end: string; p_courier_ids?: string[] | null; p_notes?: string | null }; Returns: Json }
+      rpc_superadmin_mark_weekly_settlement_paid: { Args: { p_admin_id: string; p_week_start: string; p_week_end: string; p_courier_ids?: string[] | null }; Returns: Json }
+      rpc_courier_get_payslips: { Args: { p_courier_id: string; p_filter_mode: string; p_week_start?: string | null; p_year?: number | null; p_month?: number | null }; Returns: Json[] }
     }
     Enums: Record<string, never>
     CompositeTypes: Record<string, never>

@@ -50,6 +50,16 @@ export const attendanceService = {
     getWeeklyPayrollSummary: (filters = {}) => callRpc('rpc_get_weekly_payroll_summary', {
         p_week_start: filters.weekStartDate, p_week_end: filters.weekEndDate, p_courier_id: filters.courierId,
     }),
+    finalizeWeeklySettlement: (adminId, weekStartDate, weekEndDate, courierIds = null, notes = '') => callRpc('rpc_superadmin_finalize_weekly_settlement', {
+        p_admin_id: adminId, p_week_start: weekStartDate, p_week_end: weekEndDate, p_courier_ids: courierIds, p_notes: notes || null,
+    }),
+    markWeeklySettlementPaid: (adminId, weekStartDate, weekEndDate, courierIds = null) => callRpc('rpc_superadmin_mark_weekly_settlement_paid', {
+        p_admin_id: adminId, p_week_start: weekStartDate, p_week_end: weekEndDate, p_courier_ids: courierIds,
+    }),
+    getCourierPayslips: (courierId, filters = {}) => callRpc('rpc_courier_get_payslips', {
+        p_courier_id: courierId, p_filter_mode: filters.mode || 'weekly', p_week_start: filters.weekStartDate || null,
+        p_year: filters.year || null, p_month: filters.month || null,
+    }),
     getSettings: () => getCached('settings', async () => {
         const { data, error } = await supabase.from('attendance_settings')
             .select('id, fine_per_minute, weekly_admin_fee_percent, grace_period_minutes, auto_clockout_time, week_start_dow')
@@ -155,7 +165,7 @@ export const attendanceService = {
         if (error) throw error;
     },
     getWeeklySettlements: async (weekStartDate, weekEndDate, limit = 200) => {
-        const { data, error } = await supabase.from('courier_weekly_settlements').select('id, courier_id, week_start_date, week_end_date, completed_orders_count, gross_delivery_fee, admin_fee_percent, admin_fee_amount, total_attendance_days, total_late_days, total_late_minutes, total_late_fines, manual_adjustment_amount, manual_adjustment_notes, total_deduction_amount, net_courier_earning, settlement_status').eq('week_start_date', weekStartDate).eq('week_end_date', weekEndDate).limit(limit);
+        const { data, error } = await supabase.from('courier_weekly_settlements').select('id, courier_id, week_start_date, week_end_date, completed_orders_count, gross_delivery_fee, admin_fee_percent, admin_fee_amount, total_attendance_days, total_work_minutes, total_sick_days, total_cuti_days, total_libur_izin_days, total_late_days, total_late_minutes, total_late_fines, manual_adjustment_amount, manual_adjustment_notes, total_deduction_amount, net_courier_earning, settlement_status, is_locked, payslip_number, settled_at, paid_at, paid_by, paid_by_name, courier_name_snapshot, courier_phone_snapshot, courier_shift_snapshot, courier_bank_snapshot').eq('week_start_date', weekStartDate).eq('week_end_date', weekEndDate).limit(limit);
         if (error) throw error;
         return data || [];
     },

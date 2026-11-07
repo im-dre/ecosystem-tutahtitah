@@ -664,7 +664,7 @@ export default function App() {
     useEffect(() => {
         let isMounted = true;
         const initialize = async () => {
-            await Promise.all([checkInitialSetup(), loadCustomOrderStatus()]);
+            await checkInitialSetup();
         };
         const fetchUserProfile = async (authId) => {
             try {
@@ -682,12 +682,14 @@ export default function App() {
 
         supabase.auth.getSession().then(({ data: { session } }) => {
             if (session) {
+                void loadCustomOrderStatus();
                 void fetchUserProfile(session.user.id);
             }
         });
 
         const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
             if (session) {
+                void loadCustomOrderStatus();
                 void fetchUserProfile(session.user.id);
             } else {
                 setUser(null);
