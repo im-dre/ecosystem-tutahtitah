@@ -792,7 +792,7 @@ export type Database = {
           weekly_admin_fee_percent: number | null
           grace_period_minutes: number | null
           auto_clockout_time: string | null
-          week_start_dow: number | null
+          week_start_dow: number | null; part_time_min_hours_per_week: number | null; part_time_fine_per_hour: number | null; daily_min_work_hours: number | null; daily_shortfall_fine_per_hour: number | null; early_clock_in_threshold_minutes: number | null
         }
         Insert: {
           id?: number
@@ -800,7 +800,7 @@ export type Database = {
           weekly_admin_fee_percent?: number | null
           grace_period_minutes?: number | null
           auto_clockout_time?: string | null
-          week_start_dow?: number | null
+          week_start_dow?: number | null; part_time_min_hours_per_week?: number | null; part_time_fine_per_hour?: number | null; daily_min_work_hours?: number | null; daily_shortfall_fine_per_hour?: number | null; early_clock_in_threshold_minutes?: number | null
         }
         Update: {
           id?: number
@@ -808,20 +808,26 @@ export type Database = {
           weekly_admin_fee_percent?: number | null
           grace_period_minutes?: number | null
           auto_clockout_time?: string | null
-          week_start_dow?: number | null
+          week_start_dow?: number | null; part_time_min_hours_per_week?: number | null; part_time_fine_per_hour?: number | null; daily_min_work_hours?: number | null; daily_shortfall_fine_per_hour?: number | null; early_clock_in_threshold_minutes?: number | null
         }
         Relationships: []
       }
       attendance_shifts: {
-        Row: { shift_code: string; shift_name: string; max_clock_in_time: string; is_active: boolean | null }
-        Insert: { shift_code: string; shift_name: string; max_clock_in_time: string; is_active?: boolean | null }
-        Update: { shift_code?: string; shift_name?: string; max_clock_in_time?: string; is_active?: boolean | null }
+        Row: { shift_code: string; shift_name: string; max_clock_in_time: string; min_clock_out_time: string | null; is_active: boolean | null }
+        Insert: { shift_code: string; shift_name: string; max_clock_in_time: string; min_clock_out_time: string | null; is_active?: boolean | null }
+        Update: { shift_code?: string; shift_name?: string; max_clock_in_time?: string; min_clock_out_time?: string | null; is_active?: boolean | null }
         Relationships: []
       }
       courier_shift_overrides: {
         Row: { id: string; courier_id: string; schedule_date: string; shift_code: string; notes: string | null; created_by: string | null }
         Insert: { id?: string; courier_id: string; schedule_date: string; shift_code: string; notes?: string | null; created_by?: string | null }
         Update: { id?: string; courier_id?: string; schedule_date?: string; shift_code?: string; notes?: string | null; created_by?: string | null }
+        Relationships: []
+      }
+      courier_work_schedules: {
+        Row: { courier_id: string; works_sunday: boolean; works_monday: boolean; works_tuesday: boolean; works_wednesday: boolean; works_thursday: boolean; works_friday: boolean; works_saturday: boolean; updated_at: string; updated_by: string | null }
+        Insert: { courier_id: string; works_sunday?: boolean; works_monday?: boolean; works_tuesday?: boolean; works_wednesday?: boolean; works_thursday?: boolean; works_friday?: boolean; works_saturday?: boolean; updated_at?: string; updated_by?: string | null }
+        Update: { courier_id?: string; works_sunday?: boolean; works_monday?: boolean; works_tuesday?: boolean; works_wednesday?: boolean; works_thursday?: boolean; works_friday?: boolean; works_saturday?: boolean; updated_at?: string; updated_by?: string | null }
         Relationships: []
       }
       courier_leave_requests: {
@@ -831,15 +837,15 @@ export type Database = {
         Relationships: []
       }
       courier_attendances: {
-        Row: { id: string; courier_id: string; attendance_date: string; shift_code: string; scheduled_max_time: string; clock_in_at: string | null; clock_out_at: string | null; is_auto_clocked_out: boolean | null; total_work_minutes: number | null; status: string; late_minutes: number | null; late_fine_amount: number | null; calculated_fine_amount: number | null; is_fine_overridden: boolean | null; fine_override_reason: string | null; courier_notes: string | null }
-        Insert: { id?: string; courier_id: string; attendance_date: string; shift_code: string; scheduled_max_time: string; clock_in_at?: string | null; clock_out_at?: string | null; is_auto_clocked_out?: boolean | null; total_work_minutes?: number | null; status: string; late_minutes?: number | null; late_fine_amount?: number | null; calculated_fine_amount?: number | null; is_fine_overridden?: boolean | null; fine_override_reason?: string | null; courier_notes?: string | null }
-        Update: { id?: string; courier_id?: string; attendance_date?: string; shift_code?: string; scheduled_max_time?: string; clock_in_at?: string | null; clock_out_at?: string | null; is_auto_clocked_out?: boolean | null; total_work_minutes?: number | null; status?: string; late_minutes?: number | null; late_fine_amount?: number | null; calculated_fine_amount?: number | null; is_fine_overridden?: boolean | null; fine_override_reason?: string | null; courier_notes?: string | null }
+        Row: { id: string; courier_id: string; attendance_date: string; shift_code: string; scheduled_max_time: string; scheduled_min_clock_out_time: string | null; clock_in_at: string | null; clock_out_at: string | null; is_auto_clocked_out: boolean | null; total_work_minutes: number | null; work_shortfall_minutes: number | null; work_shortfall_fine_amount: number | null; status: string; late_minutes: number | null; late_fine_amount: number | null; calculated_fine_amount: number | null; is_fine_overridden: boolean | null; fine_override_reason: string | null; early_clock_in_reason: string | null; courier_notes: string | null }
+        Insert: { id?: string; courier_id: string; attendance_date: string; shift_code: string; scheduled_max_time: string; scheduled_min_clock_out_time: string | null; clock_in_at?: string | null; clock_out_at?: string | null; is_auto_clocked_out?: boolean | null; total_work_minutes?: number | null; work_shortfall_minutes?: number | null; work_shortfall_fine_amount?: number | null; status: string; late_minutes?: number | null; late_fine_amount?: number | null; calculated_fine_amount?: number | null; is_fine_overridden?: boolean | null; fine_override_reason?: string | null; early_clock_in_reason?: string | null; courier_notes?: string | null }
+        Update: { id?: string; courier_id?: string; attendance_date?: string; shift_code?: string; scheduled_max_time?: string; scheduled_min_clock_out_time?: string | null; clock_in_at?: string | null; clock_out_at?: string | null; is_auto_clocked_out?: boolean | null; total_work_minutes?: number | null; work_shortfall_minutes?: number | null; work_shortfall_fine_amount?: number | null; status?: string; late_minutes?: number | null; late_fine_amount?: number | null; calculated_fine_amount?: number | null; is_fine_overridden?: boolean | null; fine_override_reason?: string | null; early_clock_in_reason?: string | null; courier_notes?: string | null }
         Relationships: []
       }
       courier_weekly_settlements: {
-        Row: { id: string; courier_id: string; week_start_date: string; week_end_date: string; completed_orders_count: number | null; gross_delivery_fee: number | null; admin_fee_percent: number | null; admin_fee_amount: number | null; total_attendance_days: number | null; total_late_days: number | null; total_late_minutes: number | null; total_late_fines: number | null; manual_adjustment_amount: number | null; manual_adjustment_notes: string | null; total_deduction_amount: number | null; net_courier_earning: number | null; settlement_status: string }
-        Insert: { id?: string; courier_id: string; week_start_date: string; week_end_date: string; completed_orders_count?: number | null; gross_delivery_fee?: number | null; admin_fee_percent?: number | null; admin_fee_amount?: number | null; total_attendance_days?: number | null; total_late_days?: number | null; total_late_minutes?: number | null; total_late_fines?: number | null; manual_adjustment_amount?: number | null; manual_adjustment_notes?: string | null; total_deduction_amount?: number | null; net_courier_earning?: number | null; settlement_status?: string }
-        Update: { id?: string; courier_id?: string; week_start_date?: string; week_end_date?: string; completed_orders_count?: number | null; gross_delivery_fee?: number | null; admin_fee_percent?: number | null; admin_fee_amount?: number | null; total_attendance_days?: number | null; total_late_days?: number | null; total_late_minutes?: number | null; total_late_fines?: number | null; manual_adjustment_amount?: number | null; manual_adjustment_notes?: string | null; total_deduction_amount?: number | null; net_courier_earning?: number | null; settlement_status?: string }
+        Row: { id: string; courier_id: string; week_start_date: string; week_end_date: string; completed_orders_count: number | null; gross_delivery_fee: number | null; admin_fee_percent: number | null; admin_fee_amount: number | null; cash_fund_amount: number | null; total_attendance_days: number | null; total_late_days: number | null; total_late_minutes: number | null; total_late_fines: number | null; total_shortfall_minutes: number | null; total_work_shortfall_fines: number | null; manual_adjustment_amount: number | null; manual_adjustment_notes: string | null; total_deduction_amount: number | null; net_courier_earning: number | null; settlement_status: string }
+        Insert: { id?: string; courier_id: string; week_start_date: string; week_end_date: string; completed_orders_count?: number | null; gross_delivery_fee?: number | null; admin_fee_percent?: number | null; admin_fee_amount?: number | null; cash_fund_amount?: number | null; total_attendance_days?: number | null; total_late_days?: number | null; total_late_minutes?: number | null; total_late_fines?: number | null; total_shortfall_minutes?: number | null; total_work_shortfall_fines?: number | null; manual_adjustment_amount?: number | null; manual_adjustment_notes?: string | null; total_deduction_amount?: number | null; net_courier_earning?: number | null; settlement_status?: string }
+        Update: { id?: string; courier_id?: string; week_start_date?: string; week_end_date?: string; completed_orders_count?: number | null; gross_delivery_fee?: number | null; admin_fee_percent?: number | null; admin_fee_amount?: number | null; cash_fund_amount?: number | null; total_attendance_days?: number | null; total_late_days?: number | null; total_late_minutes?: number | null; total_late_fines?: number | null; total_shortfall_minutes?: number | null; total_work_shortfall_fines?: number | null; manual_adjustment_amount?: number | null; manual_adjustment_notes?: string | null; total_deduction_amount?: number | null; net_courier_earning?: number | null; settlement_status?: string }
         Relationships: []
       }
     }
@@ -913,13 +919,20 @@ export type Database = {
       rpc_courier_clock_in: { Args: { p_courier_id: string; p_notes?: string }; Returns: Json }
       rpc_courier_clock_out: { Args: { p_courier_id: string; p_notes?: string }; Returns: Json }
       rpc_courier_submit_leave: { Args: { p_courier_id: string; p_start_date: string; p_end_date: string; p_leave_type: string; p_reason: string }; Returns: Json }
-      rpc_superadmin_update_attendance_config: { Args: { p_admin_id: string; p_fine_per_minute: number; p_weekly_admin_fee_percent: number; p_grace_period_minutes: number; p_pagi_max_time: string; p_siang_max_time: string; p_malam_max_time: string }; Returns: Json }
+      rpc_superadmin_update_attendance_config: { Args: { p_admin_id: string; p_fine_per_minute: number; p_weekly_admin_fee_percent: number; p_grace_period_minutes: number; p_pagi_max_time: string; p_siang_max_time: string; p_malam_max_time: string; p_part_time_min_hours_per_week: number; p_part_time_fine_per_hour: number }; Returns: Json }
       rpc_superadmin_override_fine: { Args: { p_admin_id: string; p_attendance_id: string; p_new_fine_amount: number; p_reason: string }; Returns: Json }
       rpc_superadmin_set_courier_config: { Args: { p_admin_id: string; p_courier_id: string; p_default_shift_code: string; p_is_fine_exempt: boolean }; Returns: Json }
       rpc_superadmin_review_leave: { Args: { p_admin_id: string; p_leave_id: string; p_status: string; p_admin_notes?: string }; Returns: Json }
+      rpc_superadmin_rollback_leave_date: { Args: { p_admin_id: string; p_leave_id: string; p_rollback_date: string; p_admin_notes: string }; Returns: Json }
       rpc_get_weekly_payroll_summary: { Args: { p_week_start?: string; p_week_end?: string; p_courier_id?: string }; Returns: Json[] }
+      rpc_superadmin_get_courier_work_schedules: { Args: { p_admin_id: string }; Returns: Json[] }
+      rpc_superadmin_save_courier_work_schedule: { Args: { p_admin_id: string; p_courier_id: string; p_works_sunday: boolean; p_works_monday: boolean; p_works_tuesday: boolean; p_works_wednesday: boolean; p_works_thursday: boolean; p_works_friday: boolean; p_works_saturday: boolean }; Returns: Json }
+      rpc_superadmin_get_weekly_attendance_master: { Args: { p_admin_id: string; p_week_start: string; p_week_end: string }; Returns: Json[] }
+      rpc_superadmin_get_weekly_approved_leaves: { Args: { p_admin_id: string; p_week_start: string; p_week_end: string }; Returns: Json[] }
       rpc_superadmin_finalize_weekly_settlement: { Args: { p_admin_id: string; p_week_start: string; p_week_end: string; p_courier_ids?: string[] | null; p_notes?: string | null }; Returns: Json }
       rpc_superadmin_mark_weekly_settlement_paid: { Args: { p_admin_id: string; p_week_start: string; p_week_end: string; p_courier_ids?: string[] | null }; Returns: Json }
+      admin_update_manual_customer: { Args: { p_customer_id: string; p_name: string; p_phone: string; p_address?: string | null }; Returns: Json }
+      admin_create_manual_order_v3: { Args: { p_customer_id?: string | null; p_customer_name?: string | null; p_customer_wa?: string | null; p_customer_address?: string | null; p_raw_order_text?: string | null; p_tipe_layanan?: string; p_status?: string; p_delivery_fee?: number; p_image_url?: string | null; p_assigned_courier_id?: string | null; p_dispatched_at?: string | null; p_inputted_by?: string | null }; Returns: number }
       rpc_courier_get_payslips: { Args: { p_courier_id: string; p_filter_mode: string; p_week_start?: string | null; p_year?: number | null; p_month?: number | null }; Returns: Json[] }
     }
     Enums: Record<string, never>

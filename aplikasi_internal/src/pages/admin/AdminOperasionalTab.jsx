@@ -1,6 +1,13 @@
 import ServiceBadge from "../../components/ui/ServiceBadge";
 import CustomCourierSelect from "../../components/ui/CustomCourierSelect";
 import { formatDateTime, getWaLink } from "../../utils/helpers";
+import { Inbox } from "lucide-react";
+
+const getAdminVisibleBillDetails = (billDetails) => billDetails
+    ?.split('\n')
+    .filter(line => !line.includes('[ADMIN_ONGKIR_EDITED]'))
+    .join('\n')
+    .trim();
 
 // [LEVEL 4 #15] UI operasional admin. State global, realtime, dan mutasi data tetap di App.jsx.
 export default function AdminOperasionalTab({ adminOperasionalTab, setAdminOperasionalTab, adminOperasionalSubTab, setAdminOperasionalSubTab, adminPendingOrders, adminProcessingOrders, dispatchInputs, setDispatchInputs, couriersList, activeCourierCounts, courierRatingStats, isCustomOrderOpen, isTogglingCustomOrder, customOrderMerchantId, onCopyFormat, onToggleCustomOrder, onSetLightboxImg, onDispatch, onCancelPendingOrder, onReplaceCourier, onEditOngkir, onSendBillToCustomer, onEditOrder, onOpenManualOrder }) {
@@ -35,6 +42,7 @@ export default function AdminOperasionalTab({ adminOperasionalTab, setAdminOpera
     {/* SEGMENTED CONTROL: PENDING vs PROCESSING */}
     <div className="flex p-1 bg-gray-100 rounded-xl w-full sm:w-[350px] border border-gray-200/60 shadow-inner">
         <button onClick={() => setAdminOperasionalTab('pending')} className={`flex-1 flex justify-center items-center gap-1.5 px-2 py-2 rounded-lg font-bold text-xs sm:text-sm transition-all duration-300 ${adminOperasionalTab === 'pending' ? 'bg-white text-gray-900 shadow-sm ring-1 ring-black/5' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-200/50'}`}>
+            <Inbox className="w-4 h-4" aria-hidden="true" />
             <span className="relative">
                 Masuk
                 {adminPendingOrders.length > 0 && (
@@ -188,10 +196,10 @@ export default function AdminOperasionalTab({ adminOperasionalTab, setAdminOpera
                                 </button>
                             )}
 
-                            {isDelivering && o.tipe_layanan === 'Belanja' && o.bill_details ? (
+                            {isDelivering && o.tipe_layanan === 'Belanja' && getAdminVisibleBillDetails(o.bill_details) ? (
                                 <div className="bg-white p-3 rounded-lg text-[10px] font-mono border border-blue-100 my-2 flex-grow whitespace-pre-wrap text-blue-900 shadow-inner">
                                     <p className="font-bold uppercase border-b border-blue-200 pb-1 mb-1 text-center">🧾 Struk Belanjaan & Tagihan</p>
-                                    {o.bill_details}
+                                    {getAdminVisibleBillDetails(o.bill_details)}
                                 </div>
                             ) : (
                                 <div className="bg-white p-2.5 rounded-lg text-[10px] font-mono text-gray-600 border border-gray-100 my-2 flex-grow line-clamp-3 whitespace-pre-wrap">{o.raw_order_text}</div>

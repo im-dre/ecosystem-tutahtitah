@@ -22,8 +22,12 @@ const ManualOrderModal = ({
   couriersList = [],
   activeCourierCounts = {},
   onOpen,
+  onSearchCustomers,
+  onEditCustomer,
 }) => {
   const [showCustSuggestions, setShowCustSuggestions] = useState(false);
+  const [isSearchingCustomers, setIsSearchingCustomers] = useState(false);
+  const [customerSearchError, setCustomerSearchError] = useState('');
   
 
   // Hybrid Mode
@@ -60,6 +64,20 @@ const ManualOrderModal = ({
       setKirimBarang(""); setKirimAmbil(""); setKirimTujuan(""); setKirimPenerima(""); setKirimNote(""); setKirimTitipan(""); setShowKirimTitipan(false);
     }
   }, [isOpen, onOpen, setManualForm]);
+
+  useEffect(() => {
+    if (!isOpen || !onSearchCustomers) return undefined;
+    const searchTerm = String(manualForm.name || '').trim();
+    if (searchTerm.length < 2) return undefined;
+    const timer = window.setTimeout(async () => {
+      setIsSearchingCustomers(true);
+      setCustomerSearchError('');
+      try { await onSearchCustomers(searchTerm); }
+      catch (error) { setCustomerSearchError(error?.message || 'Gagal mencari customer.'); }
+      finally { setIsSearchingCustomers(false); }
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [isOpen, manualForm.name, onSearchCustomers]);
 
   // Auto-compiler dihilangkan, kompilasi dipindah ke saat submit (UX Refinement)
 
@@ -144,7 +162,7 @@ const ManualOrderModal = ({
                 className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg text-xs outline-none focus:border-[#004aad]"
                 value={manualForm.name}
                 onChange={(e) => {
-                  setManualForm({ ...manualForm, name: e.target.value });
+                  setManualForm({ ...manualForm, name: e.target.value, customerId: null });
                   setShowCustSuggestions(true);
                 }}
                 onFocus={() => setShowCustSuggestions(true)}
@@ -152,6 +170,8 @@ const ManualOrderModal = ({
               />
               {showCustSuggestions && manualForm.name && (
                 <div className="absolute z-10 w-full bg-white border border-gray-200 rounded-lg shadow-xl max-h-40 overflow-y-auto mt-1">
+                  {isSearchingCustomers && <p className="p-3 text-xs text-gray-500">Mencari customer...</p>}
+                  {customerSearchError && <p className="p-3 text-xs text-red-600">{customerSearchError}</p>}
                   {customersList
                     .filter(
                       (c) =>
@@ -168,6 +188,7 @@ const ManualOrderModal = ({
                             name: c.name,
                             wa: c.phone,
                             address: c.address || "",
+                            customerId: c.id,
                           });
                           setShowCustSuggestions(false);
                         }}
@@ -176,6 +197,9 @@ const ManualOrderModal = ({
                         <span className="text-blue-600 font-medium">{c.phone}</span>
                       </div>
                     ))}
+                  {!isSearchingCustomers && !customerSearchError && customersList.length === 0 && (
+                    <p className="p-3 text-xs text-gray-500">Customer tidak ditemukan.</p>
+                  )}
                 </div>
               )}
             </div>
@@ -186,10 +210,18 @@ const ManualOrderModal = ({
                 placeholder="08..."
                 className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg text-xs outline-none focus:border-[#004aad]"
                 value={manualForm.wa}
-                onChange={(e) => setManualForm({ ...manualForm, wa: e.target.value })}
+                onChange={(e) => setManualForm({ ...manualForm, wa: e.target.value, customerId: null })}
               />
             </div>
           </div>
+          {manualForm.customerId && (
+            <div className="-mt-2 flex items-center justify-between rounded-lg border border-blue-100 bg-blue-50 px-3 py-2">
+              <span className="text-[10px] font-bold text-blue-700">✓ Customer tersimpan di master</span>
+              <button type="button" onClick={() => onEditCustomer?.()} className="text-[10px] font-bold text-[#004aad] underline">
+                Edit data customer
+              </button>
+            </div>
+          )}
 
           {/* DYNAMIC ADDRESS */}
           {manualForm.type === "Belanja" || !manualForm.type ? (

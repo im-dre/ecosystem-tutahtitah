@@ -1,19 +1,19 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
-// ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ [TUGAS 1] Import Supabase dari npm (menggantikan CDN jsdelivr)
+//  [TUGAS 1] Import Supabase dari npm (menggantikan CDN jsdelivr)
 import { supabase, createTempSupabaseClient } from "./lib/supabase";
-// ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ [TUGAS 1] Import Firebase dari lib (menggantikan hardcoded config)
+//  [TUGAS 1] Import Firebase dari lib (menggantikan hardcoded config)
 import toast, { Toaster } from 'react-hot-toast';
 import Swal from 'sweetalert2';
-// ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ [TUGAS 1] Import helper functions dari utils
+//  [TUGAS 1] Import helper functions dari utils
 import {
     getDurationMins, formatDurLabel,
     isWithinPeriod,
     parseJastipItemsObjects,
     parseOjekDetails, parseKirimDetails, parseTitipanObjects
 } from "./utils/helpers";
-// ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ [LEVEL 2 #6] Generator struk canvas dipindahkan ke utils
+//  [LEVEL 2 #6] Generator struk canvas dipindahkan ke utils
 import { generateReceiptBlob } from "./utils/receiptGenerator";
-// ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ [TUGAS 1] Import komponen UI dari components/
+//  [TUGAS 1] Import komponen UI dari components/
 import NotifToast from "./components/ui/NotifToast";
 import ImageLightbox from "./components/ui/ImageLightbox";
 import EditOrderModal from "./components/modals/EditOrderModal";
@@ -21,6 +21,7 @@ import EditTitipanModal from "./components/modals/EditTitipanModal";
 import ReportAttachmentModal from "./components/modals/ReportAttachmentModal";
 import HrModal from "./components/modals/HrModal";
 import ManualOrderModal from "./components/modals/ManualOrderModal";
+import EditCustomerModal from "./components/modals/EditCustomerModal";
 import KendalaModal from "./components/modals/KendalaModal";
 import CourierSettingsModal from "./components/modals/CourierSettingsModal";
 import ResetPinModal from "./components/modals/ResetPinModal";
@@ -31,9 +32,9 @@ import CourierNav from "./components/courier/CourierNav";
 import InternalChatList from "./components/chat/InternalChatList";
 import InternalChatRoom from "./components/chat/InternalChatRoom";
 import useLiveChat from "./hooks/useLiveChat";
-// ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ [LEVEL 2 #7] Halaman Login di-extract ke pages/
+//  [LEVEL 2 #7] Halaman Login di-extract ke pages/
 import LoginPage from "./pages/LoginPage";
-// ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ [LEVEL 2 #8] Tab Profil Kurir di-extract ke pages/courier/
+//  [LEVEL 2 #8] Tab Profil Kurir di-extract ke pages/courier/
 import CourierProfilTab from "./pages/courier/CourierProfilTab";
 // Tab Pelanggaran Kurir telah dipindah ke dalam CourierAnalitikTab
 // [LEVEL 3 #14] Tab Riwayat dan Analitik Kurir di-extract ke pages/courier/
@@ -41,7 +42,7 @@ import CourierRiwayatTab from "./pages/courier/CourierRiwayatTab";
 import CourierAnalitikTab from "./pages/courier/CourierAnalitikTab";
 // [LEVEL 4 #16] Tab Tugas Aktif Kurir di-extract ke pages/courier/
 import CourierTugasAktifTab from "./pages/courier/CourierTugasAktifTab";
-// ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ [LEVEL 2 #10] Tab Manajemen Tim/HRD Admin di-extract ke pages/admin/
+//  [LEVEL 2 #10] Tab Manajemen Tim/HRD Admin di-extract ke pages/admin/
 import AdminTimTab from "./pages/admin/AdminTimTab";
 // [LEVEL 3 #11] Tab Manajemen Publik (Portal UMKM & Testimoni) di-extract ke pages/admin/
 import AdminPortalTab from "./pages/admin/AdminPortalTab";
@@ -55,6 +56,7 @@ import DailyAttendanceMonitor from "./modules/attendance/admin/DailyAttendanceMo
 import WeeklyPayrollSettlement from "./modules/attendance/admin/WeeklyPayrollSettlement";
 import LeaveApprovalManager from "./modules/attendance/admin/LeaveApprovalManager";
 import AttendanceSettingsPanel from "./modules/attendance/admin/AttendanceSettingsPanel";
+import AdminMasterAttendanceTab from "./pages/admin/AdminMasterAttendanceTab";
 import CourierAttendanceTab from "./modules/attendance/courier/CourierAttendanceTab";
 
 const NOTIF_SOUND_URL = import.meta.env.VITE_NOTIF_SOUND_URL || "https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3";
@@ -214,7 +216,7 @@ export default function App() {
             });
             if (error) throw error;
             setIsCustomOrderOpen(newStatus);
-            toast.success(newStatus ? 'ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ Layanan Custom Order DIBUKA!' : 'ÃƒÂ°Ã…Â¸Ã¢â‚¬ÂÃ¢â‚¬â„¢ Layanan Custom Order DITUTUP!');
+            toast.success(newStatus ? ' Layanan Custom Order DIBUKA!' : ' Layanan Custom Order DITUTUP!');
         } catch (e) {
             console.error('Error toggling custom order:', e);
             toast.error('Gagal mengubah status layanan.');
@@ -363,9 +365,12 @@ export default function App() {
     const handleRemoveTitipanLine = (idx) => setTitipanLines(prev => prev.length === 1 ? [""] : prev.filter((_, i) => i !== idx));
 
     const [isManualModalOpen, setIsManualModalOpen] = useState(false);
-    const [manualForm, setManualForm] = useState({ name: '', wa: '', address: '', text: '', type: 'Belanja', fee: '', courier: '' });
+    const [manualForm, setManualForm] = useState({ name: '', wa: '', address: '', text: '', type: 'Belanja', fee: '', courier: '', customerId: null });
     const [manualImages, setManualImages] = useState([]); // BERUBAH JADI ARRAY
     const [isUploadingManual, setIsUploadingManual] = useState(false);
+    const [editingCustomer, setEditingCustomer] = useState(null);
+    const [isSavingCustomer, setIsSavingCustomer] = useState(false);
+    const [customerEditKey, setCustomerEditKey] = useState(0);
 
     // HACK: Lightbox Slider Data
     const [lightboxData, setLightboxData] = useState({ urls: [], index: 0 });
@@ -575,7 +580,7 @@ export default function App() {
     const handleForgotPassword = async () => {
         // 1. Munculin pop-up minta email
         const { value: email } = await Swal.fire({
-            title: 'ÃƒÂ°Ã…Â¸Ã¢â‚¬ÂÃ¢â‚¬Ëœ Lupa PIN Login?',
+            title: ' Lupa PIN Login?',
             text: 'Masukkan email terdaftar kamu. Link reset password akan dikirim ke email:',
             input: 'email',
             inputPlaceholder: 'email@tutahtitah.id',
@@ -716,7 +721,7 @@ export default function App() {
                 return;
             }
 
-            // SINKRONISASI PIN: Jika user mereset password via email (Supabase Auth), 
+            // SINKRONISASI PIN: Jika user mereset password via email (Supabase Auth),
             // pin di tabel 'employees' mungkin masih yang lama. Kita update otomatis agar sinkron.
             if (data?.user) {
                 const { data: empData } = await supabase.from('employees').select('pin').eq('auth_id', data.user.id).maybeSingle();
@@ -789,7 +794,7 @@ export default function App() {
         try {
             if (f.id) {
                 // ==========================================================
-                // ÃƒÂ°Ã…Â¸Ã…â€™Ã…Â¸ LOGIKA EDIT DATA & REAL ganti password (FIXED!) ÃƒÂ°Ã…Â¸Ã…â€™Ã…Â¸
+                //  LOGIKA EDIT DATA & REAL ganti password (FIXED!)
                 // ==========================================================
 
                 // 1. Ambil data auth_id, pin, dan email lama milik karyawan ini
@@ -810,7 +815,7 @@ export default function App() {
                     if (authUpdateError) throw new Error(`Gagal update password di Auth: ${authUpdateError.message}`);
                 }
 
-                // ÃƒÂ°Ã…Â¸Ã…â€™Ã…Â¸ INTEGRASI BARU: Jika EMAIL dirubah, panggil fungsi SQL RPC Email
+                //  INTEGRASI BARU: Jika EMAIL dirubah, panggil fungsi SQL RPC Email
                 if (empData.email !== f.email.trim()) {
                     const { error: authEmailError } = await supabase.rpc('update_employee_email', {
                         user_id: empData.auth_id,
@@ -903,20 +908,89 @@ export default function App() {
         setAllEmployees(employeesResult.data || []);
     }, []);
 
-    const refreshManualOrderCouriers = useCallback(async () => {
+    const fetchCustomers = useCallback(async (searchTerm = '') => {
+        const rawSearch = String(searchTerm || '').trim();
+        const safeSearch = rawSearch.replace(/[%_,()]/g, ' ').replace(/\s+/g, ' ').trim();
+        let query = supabase
+            .from("customers")
+            .select("id, name, phone, address, auth_id, created_at")
+            .order("created_at", { ascending: false })
+            .limit(20);
+
+        if (safeSearch.length >= 2) {
+            const digits = safeSearch.replace(/\D/g, '');
+            const candidates = new Set([safeSearch]);
+            if (digits) {
+                candidates.add(digits);
+                if (digits.startsWith('0')) candidates.add(`62${digits.slice(1)}`);
+                if (digits.startsWith('62')) candidates.add(`0${digits.slice(2)}`);
+            }
+            const filters = [`name.ilike.%${safeSearch}%`];
+            candidates.forEach((candidate) => {
+                if (candidate.length >= 2) filters.push(`phone.ilike.%${candidate}%`);
+            });
+            query = query.or(filters.join(','));
+        }
+
+        const { data, error } = await query;
+        if (error) throw error;
+        setCustomersList(data || []);
+    }, []);
+
+    const refreshManualOrderData = useCallback(async (searchTerm = '') => {
         const { data, error } = await supabase
             .from("employees")
             .select("id, full_name, pin, role, warning_points, bank_name, account_number, bank_name_2, account_number_2, is_super_admin, is_online")
             .eq("role", "courier")
             .limit(500);
-        if (!error) setCouriersList(data || []);
-    }, []);
-
-    const fetchCustomers = useCallback(async () => {
-        const { data, error } = await supabase.from("customers").select("id, name, phone, address, auth_id, created_at").order("created_at", { ascending: false }).limit(3000);
         if (error) throw error;
-        setCustomersList(data || []);
-    }, []);
+        setCouriersList(data || []);
+        await fetchCustomers(searchTerm);
+    }, [fetchCustomers]);
+
+    const normalizeCustomerPhone = (value) => {
+        const digits = String(value || '').replace(/\D/g, '');
+        if (digits.startsWith('62')) return digits;
+        if (digits.startsWith('0')) return `62${digits.slice(1)}`;
+        return digits;
+    };
+
+    const openEditCustomer = () => {
+        const customer = customersList.find((item) => item.id === manualForm.customerId);
+        if (customer) {
+            setCustomerEditKey((previous) => previous + 1);
+            setEditingCustomer(customer);
+        }
+    };
+
+    const submitEditCustomer = async (form) => {
+        const name = form.name.trim();
+        const phone = normalizeCustomerPhone(form.phone);
+        if (!name || phone.length < 8) {
+            showNotif('Nama dan nomor WhatsApp yang valid wajib diisi', 'error');
+            return;
+        }
+        setIsSavingCustomer(true);
+        try {
+            const { data, error } = await supabase.rpc('admin_update_manual_customer', {
+                p_customer_id: editingCustomer.id,
+                p_name: name,
+                p_phone: phone,
+                p_address: form.address.trim() || null,
+            });
+            if (error) throw error;
+            const updated = data || { ...editingCustomer, name, phone, address: form.address.trim() || null };
+            setCustomersList((prev) => prev.map((customer) => customer.id === editingCustomer.id ? { ...customer, ...updated } : customer));
+            setManualForm((prev) => ({ ...prev, customerId: editingCustomer.id, name: updated.name, wa: updated.phone, address: updated.address || '' }));
+            setEditingCustomer(null);
+            showNotif('Data customer berhasil diperbarui', 'success');
+        } catch (error) {
+            console.error('Gagal update customer:', error);
+            showNotif(error.message || 'Gagal memperbarui data customer', 'error');
+        } finally {
+            setIsSavingCustomer(false);
+        }
+    };
 
     const fetchCourierProfile = useCallback(async (courierId) => {
         const { data, error } = await supabase.from('employees')
@@ -1004,11 +1078,11 @@ export default function App() {
         if (period === 'custom' && (!customStart || !customEnd)) return;
         try {
             const { start, end } = getPeriodDateRange(period, customStart, customEnd);
-            
+
             let allData = [];
             let from = 0;
             const pageSize = 1000;
-            
+
             while (true) {
                 let pagedQuery = supabase.from("orders")
                     .select("id, status, total_price, delivery_fee, tipe_layanan, created_at, completed_at, dispatched_at, assigned_courier_id, failed_couriers")
@@ -1016,15 +1090,15 @@ export default function App() {
                     .eq("is_deleted", false)
                     .order("created_at", { ascending: false })
                     .range(from, from + pageSize - 1);
-                    
+
                 if (start) pagedQuery = pagedQuery.gte("created_at", start);
                 if (end) pagedQuery = pagedQuery.lte("created_at", end);
 
                 const { data, error } = await pagedQuery;
                 if (error) throw error;
-                
+
                 allData = [...allData, ...(data || [])];
-                
+
                 if (!data || data.length < pageSize) {
                     break;
                 }
@@ -1137,7 +1211,7 @@ export default function App() {
             return () => window.clearTimeout(timer);
         }
     }, [courierMainTab, courierFilterPeriod, courierFilterStartDate, courierFilterEndDate, courierFilterService, debouncedCourierHistorySearch, courierHistoryLimit, user, fetchHistoricalData]);
-    
+
     // Courier Lazy Load - Analitik
     useEffect(() => {
         if (!user || user.role !== 'courier') return;
@@ -1149,7 +1223,7 @@ export default function App() {
     // ==========================================
 
     const updateGlobalSettings = async (field, newVal) => {
-        const val = parseInt(newVal) || 0;
+        const val = Math.max(0, parseInt(newVal, 10) || 0);
         if (field === 'admin') setAdminProfitShare(val); else setKasShare(val);
         try {
             await supabase.from("app_settings").update({ [field === 'admin' ? 'profit_share' : 'kas_share']: val }).eq("id", 1);
@@ -1178,12 +1252,12 @@ export default function App() {
                 // 1. ADMIN cuma dapet alarm kalau orderannya masuk dari Bot WA (status pending)
                 if (user.role === 'admin' && p.new.status === 'pending') {
                     playAlertSound();
-                    showPushNotification("ÃƒÂ°Ã…Â¸Ã¢â‚¬ÂºÃ‚ÂÃƒÂ¯Ã‚Â¸Ã‚Â Order Baru Masuk!", `Ada orderan dari: ${p.new.customer_name || p.new.customer_wa.split('-')[0]}`);
+                    showPushNotification(" Order Baru Masuk!", `Ada orderan dari: ${p.new.customer_name || p.new.customer_wa.split('-')[0]}`);
                 }
                 // 2. KURIR dapet alarm kalau Admin input order manual & langsung di-dispatch ke kurir tsb
                 if (user.role === 'courier' && p.new.assigned_courier_id === user.id && p.new.status === 'processing') {
                     playAlertSound();
-                    showPushNotification("ÃƒÂ°Ã…Â¸Ã…Â¡Ã¢â€šÂ¬ Tugas Baru Masuk!", "Admin memberi tugas baru. Cek aplikasi sekarang!");
+                    showPushNotification(" Tugas Baru Masuk!", "Admin memberi tugas baru. Cek aplikasi sekarang!");
                 }
             })
             .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders' }, (p) => {
@@ -1194,6 +1268,13 @@ export default function App() {
                     return;
                 }
                 setAllOrders(prev => prev.map(o => o.id === p.new.id ? p.new : o));
+                if (user.role === 'courier' && p.old?.delivery_fee !== p.new?.delivery_fee) {
+                    setDispatchInputs(prev => {
+                        const next = { ...prev };
+                        delete next[`${p.new.id}_updateFee`];
+                        return next;
+                    });
+                }
                 const oldStatus = p.old?.status;
                 const newStatus = p.new?.status;
 
@@ -1213,12 +1294,12 @@ export default function App() {
                     // Admin nge-dispatch tugas (dari pending/waiting ke processing)
                     if (newStatus === 'processing' && oldStatus !== 'processing') {
                         playAlertSound();
-                        showPushNotification("ÃƒÂ°Ã…Â¸Ã…Â¡Ã¢â€šÂ¬ Tugas Baru Diterima!", "Cek layar Tugas Aktif sekarang!");
+                        showPushNotification(" Tugas Baru Diterima!", "Cek layar Tugas Aktif sekarang!");
                     }
                     // Admin ngebatalin orderan yang lagi dipegang kurir
                     if (newStatus === 'cancelled' && oldStatus !== 'cancelled') {
                         playAlertSound();
-                        showPushNotification("ÃƒÂ¢Ã‚ÂÃ…â€™ Order Dibatalkan", "Admin telah membatalkan orderan ini.");
+                        showPushNotification(" Order Dibatalkan", "Admin telah membatalkan orderan ini.");
                     }
                 }
 
@@ -1226,13 +1307,13 @@ export default function App() {
                 if (user.role === 'admin' && newStatus !== oldStatus) {
                     if (newStatus === 'hold') {
                         playAlertSound();
-                        showPushNotification("ÃƒÂ¢Ã…Â¡Ã‚Â ÃƒÂ¯Ã‚Â¸Ã‚Â Kurir Lapor Kendala!", `Cek Order #${p.new.id}, kurir sedang negosiasi di lapangan.`);
+                        showPushNotification(" Kurir Lapor Kendala!", `Cek Order #${p.new.id}, kurir sedang negosiasi di lapangan.`);
                     } else if (newStatus === 'waiting_customer') {
                         playAlertSound();
-                        showPushNotification("ÃƒÂ°Ã…Â¸Ã…Â¡Ã‚Â© Kurir Nyerah!", `Kurir membatalkan Order #${p.new.id}. Segera hubungi customer!`);
+                        showPushNotification(" Kurir Nyerah!", `Kurir membatalkan Order #${p.new.id}. Segera hubungi customer!`);
                     } else if (newStatus === 'delivering' && p.new.tipe_layanan === 'Belanja') {
                         playAlertSound();
-                        showPushNotification("ÃƒÂ°Ã…Â¸Ã‚Â§Ã‚Â¾ Tagihan Jastip Siap", `Order #${p.new.id} siap dikirim struknya ke customer.`);
+                        showPushNotification(" Tagihan Jastip Siap", `Order #${p.new.id} siap dikirim struknya ke customer.`);
                     }
                 }
             })
@@ -1331,6 +1412,8 @@ export default function App() {
             else if (adminFilterPeriod === 'year') targetOrders = 1040;
 
             let totalSumbanganKasGlobal = 0;
+            let totalUangKasGlobal = 0;
+            let totalDendaGlobal = 0;
             let totalHakKurirGlobal = 0;
 
             const totalSelesaiPeriod = analitikSelesai.length;
@@ -1347,13 +1430,21 @@ export default function App() {
 
                 const cDenda = (targetOrders > 0 && cTotalSelesai < targetOrders) ? (targetOrders - cTotalSelesai) * 1000 : 0;
                 const cAdminCut = cOngkir * (adminProfitShare / 100);
-                const cKasCut = cOngkir * (kasShare / 100);
-                const cPotonganKasAdmin = cAdminCut + cKasCut; // HITUNGAN BARU
+                const cMingguAktif = new Set(cOrdersSelesai.map(o => {
+                    const orderDate = new Date(o.created_at);
+                    const dayOffset = (orderDate.getDay() + 6) % 7;
+                    orderDate.setDate(orderDate.getDate() - dayOffset);
+                    return `${orderDate.getFullYear()}-${String(orderDate.getMonth() + 1).padStart(2, '0')}-${String(orderDate.getDate()).padStart(2, '0')}`;
+                })).size;
+                const cKasCut = cMingguAktif * (Number(kasShare) || 0);
+                const cTotalPotongan = cAdminCut + cKasCut + cDenda;
                 const cSetoranKasTotal = cKasCut + cDenda;
 
                 totalSumbanganKasGlobal += cSetoranKasTotal;
+                totalUangKasGlobal += cKasCut;
+                totalDendaGlobal += cDenda;
 
-                const cHakKurirTemp = cOngkir - cAdminCut - cKasCut - cDenda;
+                const cHakKurirTemp = cOngkir - cTotalPotongan;
                 const cHakKurirFinal = Math.max(0, cHakKurirTemp);
                 totalHakKurirGlobal += cHakKurirFinal;
 
@@ -1362,20 +1453,20 @@ export default function App() {
                     successRate: cTotalAssigned > 0 ? ((cTotalSelesai / cTotalAssigned) * 100).toFixed(1) : 0,
                     cancelRate: cTotalAssigned > 0 ? ((cTotalBatal / cTotalAssigned) * 100).toFixed(1) : 0,
                     failRate: cTotalAssigned > 0 ? ((cTotalGagal / cTotalAssigned) * 100).toFixed(1) : 0,
-                    ongkir: cOngkir, potonganKasAdmin: cPotonganKasAdmin, setoranKas: cSetoranKasTotal, denda: cDenda, hakKurir: cHakKurirFinal, persentase: totalSelesaiPeriod > 0 ? ((cTotalSelesai / totalSelesaiPeriod) * 100).toFixed(1) : 0
+                    ongkir: cOngkir, potonganAdmin: cAdminCut, uangKas: cKasCut, mingguAktif: cMingguAktif, totalPotongan: cTotalPotongan, setoranKas: cSetoranKasTotal, denda: cDenda, hakKurir: cHakKurirFinal, persentase: totalSelesaiPeriod > 0 ? ((cTotalSelesai / totalSelesaiPeriod) * 100).toFixed(1) : 0
                 };
             }).sort((a, b) => b.totalSelesai - a.totalSelesai);
 
             return {
                 periodOrders, analitikSelesai, totalOngkirPeriode, hakAdminPure,
-                totalKasTermasukDenda: totalSumbanganKasGlobal, totalHakKurirGlobal,
+                totalKasTermasukDenda: totalSumbanganKasGlobal, totalUangKasGlobal, totalDendaGlobal, totalHakKurirGlobal,
                 serviceData: [{ name: 'Belanja', value: periodOrders.filter(o => o.tipe_layanan === 'Belanja').length, fill: '#004aad' }, { name: 'Antar Jemput', value: periodOrders.filter(o => o.tipe_layanan === 'Antar Jemput').length, fill: '#ffde59' }, { name: 'Kirim Barang', value: periodOrders.filter(o => o.tipe_layanan === 'Kirim Barang').length, fill: '#10b981' }],
                 trendDataTime: Object.values(timeMap), trendDataHour: hourMap, courierPerformance,
                 totalOrdersPeriod, suksesOrders, batalOrders, gagalOrders, persenSukses, persenBatal, persenGagal,
                 avgDurationAll, avgDurationBelanja, avgDurationOjek, avgDurationKirim, targetOrders
             };
         } catch {
-            return { periodOrders: [], analitikSelesai: [], totalOngkirPeriode: 0, hakAdminPure: 0, totalKasTermasukDenda: 0, totalHakKurirGlobal: 0, serviceData: [], trendDataTime: [], trendDataHour: [], courierPerformance: [], totalOrdersPeriod: 0, suksesOrders: 0, batalOrders: 0, gagalOrders: 0, persenSukses: 0, persenBatal: 0, persenGagal: 0, avgDurationAll: '-', avgDurationBelanja: '-', avgDurationOjek: '-', avgDurationKirim: '-', targetOrders: 0 };
+            return { periodOrders: [], analitikSelesai: [], totalOngkirPeriode: 0, hakAdminPure: 0, totalKasTermasukDenda: 0, totalUangKasGlobal: 0, totalDendaGlobal: 0, totalHakKurirGlobal: 0, serviceData: [], trendDataTime: [], trendDataHour: [], courierPerformance: [], totalOrdersPeriod: 0, suksesOrders: 0, batalOrders: 0, gagalOrders: 0, persenSukses: 0, persenBatal: 0, persenGagal: 0, avgDurationAll: '-', avgDurationBelanja: '-', avgDurationOjek: '-', avgDurationKirim: '-', targetOrders: 0 };
         }
     }, [adminAnalyticsOrders, adminFilterPeriod, adminFilterStartDate, adminFilterEndDate, adminChartGrouping, adminProfitShare, kasShare, couriersList]);
 
@@ -1417,7 +1508,18 @@ export default function App() {
             // Hitung statistik dari Riwayat yang udah dibelah
             const successOrders = flattenedHistory.filter(o => o._viewMode === 'final' && o.status === 'completed');
             const totalPendapatan = successOrders.reduce((sum, o) => sum + (parseFloat(o.delivery_fee) || 0), 0);
-            const potonganPersen = adminProfitShare + kasShare;
+            const potonganAdmin = totalPendapatan * (Number(adminProfitShare) || 0) / 100;
+            // Samakan sumber minggu aktif dengan analitik admin: semua order completed
+            // milik kurir pada periode aktif, tanpa bergantung pada flattenedHistory.
+            const courierCompletedOrders = periodOrders.filter(o => o.status === 'completed' && o.assigned_courier_id === user?.id);
+            const mingguAktif = new Set(courierCompletedOrders.map(o => {
+                const orderDate = new Date(o.created_at);
+                const dayOffset = (orderDate.getDay() + 6) % 7;
+                orderDate.setDate(orderDate.getDate() - dayOffset);
+                return `${orderDate.getFullYear()}-${String(orderDate.getMonth() + 1).padStart(2, '0')}-${String(orderDate.getDate()).padStart(2, '0')}`;
+            })).size;
+            const potonganKas = mingguAktif * (Number(kasShare) || 0);
+            const totalPotongan = potonganAdmin + potonganKas;
 
             let target = 0;
             if (courierFilterPeriod === 'week') target = 20;
@@ -1430,7 +1532,7 @@ export default function App() {
             const totalAction = countSukses + countBatal + countGagal;
 
             const denda = (target > 0 && countSukses < target) ? (target - countSukses) * 1000 : 0;
-            const bersihPendapatan = Math.max(0, totalPendapatan - (totalPendapatan * (potonganPersen / 100)) - denda);
+            const bersihPendapatan = Math.max(0, totalPendapatan - totalPotongan - denda);
             const totalTalanganKeluar = successOrders.reduce((sum, o) => sum + (parseFloat(o.total_price) || 0), 0);
 
             const belanjaSks = successOrders.filter(o => o.tipe_layanan === 'Belanja').length;
@@ -1475,9 +1577,9 @@ export default function App() {
                 persenSukses: totalAction > 0 ? ((countSukses / totalAction) * 100).toFixed(1) : 0,
                 persenBatal: totalAction > 0 ? ((countBatal / totalAction) * 100).toFixed(1) : 0,
                 persenGagal: totalAction > 0 ? ((countGagal / totalAction) * 100).toFixed(1) : 0,
-                pendapatan: totalPendapatan, bersih: bersihPendapatan, potongan: (totalPendapatan * (potonganPersen / 100)), denda, talangan: totalTalanganKeluar, history: flattenedHistory, potonganPersen
+                pendapatan: totalPendapatan, bersih: bersihPendapatan, potongan: totalPotongan, potonganAdmin, potonganKas, adminProfitShare: Number(adminProfitShare) || 0, kasShare: Number(kasShare) || 0, denda, talangan: totalTalanganKeluar, history: flattenedHistory
             };
-        } catch { return { total: 0, sukses: 0, belanjaSks: 0, ojekSks: 0, kirimSks: 0, batal: 0, gagal: 0, persenSukses: 0, persenBatal: 0, persenGagal: 0, pendapatan: 0, bersih: 0, potongan: 0, denda: 0, talangan: 0, history: [], potonganPersen: 0 }; }
+        } catch { return { total: 0, sukses: 0, belanjaSks: 0, ojekSks: 0, kirimSks: 0, batal: 0, gagal: 0, persenSukses: 0, persenBatal: 0, persenGagal: 0, pendapatan: 0, bersih: 0, potongan: 0, potonganAdmin: 0, potonganKas: 0, adminProfitShare: 0, kasShare: 0, denda: 0, talangan: 0, history: [] }; }
     }, [courierAnalyticsOrders, courierFilterPeriod, courierFilterStartDate, courierFilterEndDate, courierFilterService, courierChartPeriod, adminProfitShare, kasShare, user?.id]);
 
     const handleDispatch = async (orderId) => {
@@ -1540,12 +1642,12 @@ export default function App() {
         try {
             const cleanTitipan = titipanLines.filter(line => line.trim().length > 0);
             let rawText = editingTitipanOrder.text || "";
-            
+
             const titipanRegex = /\s*Titipan:\s*([\s\S]*)/i;
             if (titipanRegex.test(rawText)) {
                 rawText = rawText.replace(titipanRegex, '').trim();
             }
-            
+
             let finalText = rawText;
             if (cleanTitipan.length > 0) {
                 const titipanStr = cleanTitipan.map(t => t).join("\n");
@@ -1553,9 +1655,9 @@ export default function App() {
             }
 
             const { error } = await supabase.from("orders").update({ raw_order_text: finalText }).eq("id", editingTitipanOrder.id);
-            if (error) throw error; 
-            
-            setIsTitipanModalOpen(false); 
+            if (error) throw error;
+
+            setIsTitipanModalOpen(false);
             showNotif("Titipan berhasil di-update!", "success");
         } catch { showNotif(`Gagal update titipan`, "error"); }
     };
@@ -1627,6 +1729,8 @@ export default function App() {
     const submitManualOrder = async (payloadText) => {
         const finalOrderText = typeof payloadText === 'string' ? payloadText : manualForm.text;
         if (!manualForm.name || !manualForm.wa || !finalOrderText) return showNotif("Nama, WA dan Pesanan wajib diisi!", "error");
+        const normalizedPhone = normalizeCustomerPhone(manualForm.wa);
+        if (normalizedPhone.length < 8) return showNotif("Nomor WhatsApp tidak valid", "error");
         setIsUploadingManual(true);
         try {
             let uploadedImageUrls = [];
@@ -1644,32 +1748,29 @@ export default function App() {
                 }
             }
 
-            const existingCust = customersList.find(c => c.phone === manualForm.wa);
-            if (!existingCust) {
-                await supabase.from('customers').insert([{ name: manualForm.name, phone: manualForm.wa, address: manualForm.address }]);
-            }
-
             const isDirectDispatch = manualForm.courier && manualForm.fee;
-            const { error } = await supabase.rpc("admin_create_manual_order", {
-                customer_name: manualForm.name,
-                customer_wa: manualForm.wa,
-                customer_address: manualForm.address,
-                raw_order_text: finalOrderText,
-                tipe_layanan: manualForm.type,
-                status: isDirectDispatch ? 'processing' : 'pending',
-                total_price: 0,
-                delivery_fee: isDirectDispatch ? parseFloat(manualForm.fee || 0) : 0,
-                image_url: uploadedImageUrls.length > 0 ? uploadedImageUrls.join(',') : null,
-                assigned_courier_id: isDirectDispatch ? manualForm.courier : null,
-                dispatched_at: isDirectDispatch ? new Date().toISOString() : null,
-                inputted_by: user ? user.name : null,
-                items: null
+            const { error } = await supabase.rpc("admin_create_manual_order_v3", {
+                p_customer_id: manualForm.customerId || null,
+                p_customer_name: manualForm.name.trim(),
+                p_customer_wa: normalizedPhone,
+                p_customer_address: manualForm.address.trim(),
+                p_raw_order_text: finalOrderText,
+                p_tipe_layanan: manualForm.type,
+                p_status: isDirectDispatch ? 'processing' : 'pending',
+                p_delivery_fee: isDirectDispatch ? parseFloat(manualForm.fee || 0) : 0,
+                p_image_url: uploadedImageUrls.length > 0 ? uploadedImageUrls.join(',') : null,
+                p_assigned_courier_id: isDirectDispatch ? manualForm.courier : null,
+                p_dispatched_at: isDirectDispatch ? new Date().toISOString() : null,
+                p_inputted_by: user ? user.name : null,
             });
             if (error) throw error;
 
-            setIsManualModalOpen(false); setManualForm({ name: '', wa: '', address: '', text: '', type: 'Belanja', fee: '', courier: '' }); setManualImages([]);
+            setIsManualModalOpen(false); setManualForm({ name: '', wa: '', address: '', text: '', type: 'Belanja', fee: '', courier: '', customerId: null }); setManualImages([]);
             showNotif(isDirectDispatch ? "Order Dibuat & Langsung Jalan!" : "Order manual berhasil ditambahkan!", "success");
-        } catch { showNotif(`Gagal bikin order`, "error"); } finally { setIsUploadingManual(false); }
+        } catch (error) {
+            console.error('Gagal membuat order manual:', error);
+            showNotif(error.message || 'Gagal bikin order', 'error');
+        } finally { setIsUploadingManual(false); }
     };
 
     const copyFormat = (type) => {
@@ -1747,7 +1848,18 @@ export default function App() {
             });
             if (error) throw error;
 
-            setAllOrders(prev => prev.map(o => o.id === order.id ? { ...o, delivery_fee: parsedOngkir } : o));
+            const adminFeeNote = `[ADMIN_ONGKIR_EDITED] Ongkir order ini diedit admin menjadi Rp ${parsedOngkir.toLocaleString('id-ID')}.`;
+            const nextBillDetails = [order.bill_details, adminFeeNote].filter(Boolean).join('\n');
+            const { error: noteError } = await supabase.from('orders').update({
+                bill_details: nextBillDetails
+            }).eq('id', order.id);
+            if (noteError) throw noteError;
+
+            setAllOrders(prev => prev.map(o => o.id === order.id ? {
+                ...o,
+                delivery_fee: parsedOngkir,
+                bill_details: nextBillDetails
+            } : o));
             showNotif("Ongkir berhasil diubah admin", "success");
             setEditOngkirModal({ isOpen: false, order: null, newOngkir: '' });
         } catch (err) {
@@ -1796,7 +1908,7 @@ export default function App() {
         if (order.tipe_layanan === 'Belanja') {
             const rawItemsObj = parseJastipItemsObjects(order.raw_order_text);
 
-            // ÃƒÂ°Ã…Â¸Ã¢â‚¬ÂÃ‚Â¥ VALIDASI HARGA HARUS TERISI & LEBIH DARI 0
+            //  VALIDASI HARGA HARUS TERISI & LEBIH DARI 0
             for (let idx = 0; idx < rawItemsObj.length; idx++) {
                 const userPrice = jastipPrices[`${order.id}_${idx}`];
                 const hasUserPrice = userPrice !== undefined && userPrice !== "";
@@ -1805,7 +1917,7 @@ export default function App() {
                 if (Number.isNaN(finalPrice) || finalPrice < 0 || (!hasUserPrice && finalPrice === 0)) {
                     Swal.fire({
                         icon: 'error',
-                        title: 'Harga Belum Lengkap! ÃƒÂ¢Ã…Â¡Ã‚Â ÃƒÂ¯Ã‚Â¸Ã‚Â',
+                        title: 'Harga Belum Lengkap! ',
                         text: 'Terdapat produk yang harganya belum diisi. Jika memang gratis, ketik angka 0!',
                         confirmButtonColor: '#004aad'
                     });
@@ -1822,7 +1934,7 @@ export default function App() {
         } else if (order.tipe_layanan === 'Antar Jemput') {
             const ojekData = parseOjekDetails(order.raw_order_text);
             if (ojekData) detailText += `Titik Jemput: ${ojekData.jemput}\nTujuan: ${ojekData.tujuan}\n`;
-            
+
             const titipanObj = parseTitipanObjects(order.raw_order_text);
             if (titipanObj.length > 0) {
                 detailText += `\nTitipan Belanja:\n`;
@@ -1834,7 +1946,7 @@ export default function App() {
                     if (Number.isNaN(finalPrice) || finalPrice < 0 || (!hasUserPrice && finalPrice === 0)) {
                         Swal.fire({
                             icon: 'error',
-                            title: 'Harga Titipan Belum Lengkap! ÃƒÂ¢Ã…Â¡Ã‚Â ÃƒÂ¯Ã‚Â¸Ã‚Â',
+                            title: 'Harga Titipan Belum Lengkap! ',
                             text: 'Terdapat barang titipan yang harganya belum diisi. Jika memang gratis, ketik angka 0!',
                             confirmButtonColor: '#004aad'
                         });
@@ -1847,7 +1959,7 @@ export default function App() {
         } else if (order.tipe_layanan === 'Kirim Barang') {
             const kirimData = parseKirimDetails(order.raw_order_text);
             if (kirimData) detailText += `Barang: ${kirimData.barang}\nAmbil: ${kirimData.ambil}\nTujuan: ${kirimData.tujuan}\nPenerima: ${kirimData.penerima}\nNote: ${kirimData.note}\n`;
-            
+
             const titipanObj = parseTitipanObjects(order.raw_order_text);
             if (titipanObj.length > 0) {
                 detailText += `\nTitipan Belanja:\n`;
@@ -1859,7 +1971,7 @@ export default function App() {
                     if (Number.isNaN(finalPrice) || finalPrice < 0 || (!hasUserPrice && finalPrice === 0)) {
                         Swal.fire({
                             icon: 'error',
-                            title: 'Harga Titipan Belum Lengkap! ÃƒÂ¢Ã…Â¡Ã‚Â ÃƒÂ¯Ã‚Â¸Ã‚Â',
+                            title: 'Harga Titipan Belum Lengkap! ',
                             text: 'Terdapat barang titipan yang harganya belum diisi. Jika memang gratis, ketik angka 0!',
                             confirmButtonColor: '#004aad'
                         });
@@ -1973,7 +2085,7 @@ export default function App() {
         return (
             <div className="min-h-screen bg-red-50 flex flex-col items-center justify-center p-6 text-center">
                 <div className="w-24 h-24 mb-6 text-red-500 bg-red-100 rounded-full flex items-center justify-center text-4xl shadow-md border-4 border-white">
-                    ÃƒÂ¢Ã¢â‚¬ÂºÃ¢â‚¬Â
+
                 </div>
                 <h1 className="text-3xl font-black text-red-700 mb-3 tracking-tight">AKUN DIBEKUKAN</h1>
                 <p className="text-red-900/80 mb-8 max-w-sm mx-auto font-medium leading-relaxed">
@@ -2077,12 +2189,12 @@ export default function App() {
 
 
                             {/* TAB HRD / MANAJEMEN TIM KHUSUS ADMIN */}
-                            {/* ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ [LEVEL 2 #10] Di-extract ke src/pages/admin/AdminTimTab.jsx */}
+                            {/*  [LEVEL 2 #10] Di-extract ke src/pages/admin/AdminTimTab.jsx */}
                             {adminMainTab === 'tim' && (
                                 <div className="space-y-4">
                                     <div className="flex gap-2 overflow-x-auto whitespace-nowrap hide-scrollbar border-b border-slate-200 pb-2">
-                                        <button onClick={() => setAdminTimSubTab('members')} className={`rounded-xl px-4 py-2 text-xs font-bold ${adminTimSubTab === 'members' ? 'bg-blue-800 text-white' : 'bg-white text-blue-800 border border-blue-100'}`}>👥 Anggota Tim</button>
-                                        {user.is_super_admin === true && [['daily', '⏱️ Absensi'], ['weekly', '💰 Gaji Mingguan'], ['leave', '📅 Izin & Cuti'], ['settings', '⚙️ Aturan & Shift']].map(([key, label]) => <button key={key} onClick={() => setAdminTimSubTab(key)} className={`rounded-xl px-4 py-2 text-xs font-bold ${adminTimSubTab === key ? 'bg-blue-800 text-white' : 'bg-white text-blue-800 border border-blue-100'}`}>{label}</button>)}
+                                        <button onClick={() => setAdminTimSubTab('members')} className={`rounded-xl px-4 py-2 text-xs font-bold ${adminTimSubTab === 'members' ? 'bg-blue-800 text-white' : 'bg-white text-blue-800 border border-blue-100'}`}> Anggota Tim</button>
+                                        {user.is_super_admin === true && [['daily', ' Absensi'], ['master-attendance', ' Data Master Attendance'], ['weekly', ' Gaji Mingguan'], ['leave', ' Izin & Cuti'], ['settings', ' Aturan & Shift']].map(([key, label]) => <button key={key} onClick={() => setAdminTimSubTab(key)} className={`rounded-xl px-4 py-2 text-xs font-bold ${adminTimSubTab === key ? 'bg-blue-800 text-white' : 'bg-white text-blue-800 border border-blue-100'}`}>{label}</button>)}
                                     </div>
                                     {adminTimSubTab === 'members' && <AdminTimTab
                                         allEmployees={allEmployees}
@@ -2095,6 +2207,7 @@ export default function App() {
                                         onRestoreEmployee={handleRestoreEmployee}
                                     />}
                                     {adminTimSubTab === 'daily' && user.is_super_admin === true && <DailyAttendanceMonitor currentUser={user} />}
+                                    {adminTimSubTab === 'master-attendance' && user.is_super_admin === true && <AdminMasterAttendanceTab currentUser={user} />}
                                     {adminTimSubTab === 'weekly' && user.is_super_admin === true && <WeeklyPayrollSettlement currentUser={user} />}
                                     {adminTimSubTab === 'leave' && user.is_super_admin === true && <LeaveApprovalManager currentUser={user} />}
                                     {adminTimSubTab === 'settings' && user.is_super_admin === true && <AttendanceSettingsPanel currentUser={user} />}
@@ -2268,7 +2381,7 @@ export default function App() {
                 {user.role === "courier" && (
                     <div className="w-full max-w-screen-xl mx-auto pb-24 md:pb-0">
 
-                        {/* ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ TOP HEADER BAR (tablet & desktop only) ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ */}
+                        {/*  TOP HEADER BAR (tablet & desktop only)  */}
                         <div className="no-print hidden md:flex items-center justify-between bg-[#004aad] px-6 py-3 shadow-lg">
                             <div className="flex items-center gap-3">
                                 <div className="w-9 h-9 rounded-full bg-white flex items-center justify-center shadow border-2 border-[#ffde59] p-1">
@@ -2280,11 +2393,11 @@ export default function App() {
                                 </div>
                             </div>
                             <button onClick={handleLogout} className="text-[10px] font-bold text-white/70 hover:text-white bg-white/10 hover:bg-white/20 border border-white/20 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
-                                ÃƒÂ°Ã…Â¸Ã…Â¡Ã‚Âª Keluar
+                                 Keluar
                             </button>
                         </div>
 
-                        {/* ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ LAYOUT CONTAINER: sidebar (lg) + content ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ */}
+                        {/*  LAYOUT CONTAINER: sidebar (lg) + content  */}
                         <div className="md:flex md:flex-row md:min-h-screen">
 
                             <CourierNav
@@ -2295,7 +2408,7 @@ export default function App() {
                                 unreadChatCount={chatData.unreadCount}
                             />
 
-                            {/* ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ MAIN CONTENT AREA ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ÃƒÂ¢Ã¢â‚¬ÂÃ¢â€šÂ¬ */}
+                            {/*  MAIN CONTENT AREA  */}
                             <div className="flex-1 min-w-0 relative">
 
                                 {/* TAB TUGAS */}
@@ -2524,7 +2637,18 @@ export default function App() {
                 customersList={customersList}
                 couriersList={couriersList}
                 activeCourierCounts={activeCourierCounts}
-                onOpen={refreshManualOrderCouriers}
+                onOpen={refreshManualOrderData}
+                onSearchCustomers={fetchCustomers}
+                onEditCustomer={openEditCustomer}
+            />
+
+            <EditCustomerModal
+                key={`${editingCustomer?.id || 'edit-customer'}-${customerEditKey}`}
+                isOpen={Boolean(editingCustomer)}
+                customer={editingCustomer}
+                isSaving={isSavingCustomer}
+                onClose={() => setEditingCustomer(null)}
+                onSubmit={submitEditCustomer}
             />
 
 

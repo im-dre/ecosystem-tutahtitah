@@ -60,9 +60,9 @@ export const isWithinPeriod = (dateString, period, customStart, customEnd) => {
     now.setHours(0, 0, 0, 0);
     if (period === "today") return d.getTime() === now.getTime();
     if (period === "week") {
-      const weekAgo = new Date(now);
-      weekAgo.setDate(weekAgo.getDate() - 7);
-      return d >= weekAgo;
+      const sevenDaysStart = new Date(now);
+      sevenDaysStart.setDate(sevenDaysStart.getDate() - 6);
+      return d >= sevenDaysStart && d <= now;
     }
     if (period === "month")
       return (

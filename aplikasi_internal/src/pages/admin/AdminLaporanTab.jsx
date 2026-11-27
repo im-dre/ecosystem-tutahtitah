@@ -56,8 +56,8 @@ export default function AdminLaporanTab({
             <div className="flex items-center gap-2 bg-emerald-50 px-3 py-2 rounded-xl border border-emerald-100 flex-1 md:flex-none">
                 <label className="text-[10px] font-bold text-emerald-700 uppercase leading-tight">Uang<br />Kas:</label>
                 <div className="flex items-center relative">
-                    <input type="number" className="w-12 bg-white border border-emerald-200 text-emerald-700 text-sm rounded-md font-bold py-1 text-center outline-none" value={kasShare} onChange={(e) => onUpdateGlobalSettings('kas', e.target.value)} />
-                    <span className="absolute right-1 text-[10px] font-bold text-emerald-700 pointer-events-none">%</span>
+                    <input type="number" min="0" step="1000" className="w-24 bg-white border border-emerald-200 text-emerald-700 text-sm rounded-md font-bold py-1 pl-2 text-center outline-none" value={kasShare} onChange={(e) => onUpdateGlobalSettings('kas', e.target.value)} />
+                    <span className="absolute right-1 text-[10px] font-bold text-emerald-700 pointer-events-none">Rp</span>
                 </div>
             </div>
         </div>
@@ -110,7 +110,7 @@ export default function AdminLaporanTab({
     </div>
 
     {/* FINANCIALS */}
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 print-break">
+    <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 print-break">
         <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-200 border-l-4 border-l-gray-400 col-span-2 sm:col-span-1">
             <p className="text-[10px] font-bold text-gray-400 uppercase mb-1">Total Omset Jasa</p>
             <h3 className="text-xl font-bold text-gray-900 notranslate">Rp {adminAnalytics.totalOngkirPeriode.toLocaleString('id-ID')}</h3>
@@ -125,8 +125,12 @@ export default function AdminLaporanTab({
             <h3 className="text-xl font-bold text-white notranslate">Rp {adminAnalytics.hakAdminPure.toLocaleString('id-ID')}</h3>
         </div>
         <div className="bg-[#10b981] text-white p-4 rounded-2xl shadow-md relative overflow-hidden">
-            <p className="text-[10px] font-bold text-emerald-100 uppercase mb-1">Uang Kas ({kasShare}% + Denda)</p>
-            <h3 className="text-xl font-bold text-[#ffde59] notranslate">Rp {adminAnalytics.totalKasTermasukDenda.toLocaleString('id-ID')}</h3>
+            <p className="text-[10px] font-bold text-emerald-100 uppercase mb-1">Uang Kas Mingguan</p>
+            <h3 className="text-xl font-bold text-[#ffde59] notranslate">Rp {adminAnalytics.totalUangKasGlobal.toLocaleString('id-ID')}</h3>
+        </div>
+        <div className="bg-red-500 text-white p-4 rounded-2xl shadow-md relative overflow-hidden">
+            <p className="text-[10px] font-bold text-red-100 uppercase mb-1">Total Denda Target</p>
+            <h3 className="text-xl font-bold text-white notranslate">Rp {adminAnalytics.totalDendaGlobal.toLocaleString('id-ID')}</h3>
         </div>
     </div>
 
@@ -215,7 +219,8 @@ export default function AdminLaporanTab({
                         <th className="p-4 sm:p-5 font-bold text-center">Batal / Cancel</th>
                         <th className="p-4 sm:p-5 font-bold text-center text-orange-500">Gagal / Nyerah</th>
                         <th className="p-4 sm:p-5 font-bold text-right">Pendapatan Kotor</th>
-                        <th className="p-4 sm:p-5 font-bold text-right text-red-500">Potongan Admin & Kas</th>
+                        <th className="p-4 sm:p-5 font-bold text-right text-red-500">Potongan Admin</th>
+                        <th className="p-4 sm:p-5 font-bold text-right text-emerald-600">Uang Kas Mingguan</th>
                         {/* KOLOM DENDA HANYA MUNCUL JIKA BUKAN FILTER HARI INI */}
                         {adminFilterPeriod !== 'today' && (
                             <th className="p-4 sm:p-5 font-bold text-right text-red-500">Denda Target</th>
@@ -253,7 +258,8 @@ export default function AdminLaporanTab({
                                 </div>
                             </td>
                             <td className="p-4 sm:p-5 text-right font-bold text-gray-700 notranslate">Rp {c.ongkir.toLocaleString('id-ID')}</td>
-                            <td className="p-4 sm:p-5 text-right font-bold text-red-500 notranslate">- Rp {c.potonganKasAdmin.toLocaleString('id-ID')}</td>
+                            <td className="p-4 sm:p-5 text-right font-bold text-red-500 notranslate">- Rp {c.potonganAdmin.toLocaleString('id-ID')}</td>
+                            <td className="p-4 sm:p-5 text-right font-bold text-emerald-600 notranslate">- Rp {c.uangKas.toLocaleString('id-ID')}</td>
                             {adminFilterPeriod !== 'today' && (
                                 <td className="p-4 sm:p-5 text-right font-bold text-red-500 notranslate">- Rp {c.denda.toLocaleString('id-ID')}</td>
                             )}

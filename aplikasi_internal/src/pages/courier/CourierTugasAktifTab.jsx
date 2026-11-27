@@ -1,5 +1,6 @@
 import ServiceBadge from "../../components/ui/ServiceBadge";
 import { formatDateTime, parseJastipItemsObjects, parseJastipNote, parseKirimDetails, parseOjekDetails, parseTitipanObjects } from "../../utils/helpers";
+import { AlertTriangle, CheckCircle2, FileText, Image as ImageIcon, MapPin, MessageCircle, Package, Pencil, Receipt, ShoppingBag, UserRound } from "lucide-react";
 
 // [LEVEL 4 #16] Tab Tugas Aktif Kurir diekstrak dari App.jsx.
 // Seluruh state global, realtime Supabase, dan handler bisnis tetap di App.jsx.
@@ -25,6 +26,8 @@ export default function CourierTugasAktifTab({
     onGiveUp,
     onContinueAfterIssue
 }) {
+    const isAdminEditedFee = (task) => task.bill_details?.includes('[ADMIN_ONGKIR_EDITED]');
+
     return (
                                     <div className="space-y-4 pt-4 md:px-0">
                                         {/* Sub-Tabs Nav Courier */}
@@ -109,7 +112,7 @@ export default function CourierTugasAktifTab({
 
                                                     {task.image_url && (
                                                         <button onClick={() => onSetLightboxImg(task.image_url)} className="mb-4 w-full bg-blue-50 text-[#004aad] text-[10px] font-bold py-2 rounded-lg border border-blue-200 hover:bg-blue-100 flex items-center justify-center gap-1">
-                                                            📸 Lihat Foto Belanjaan
+                                                            <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" /> Lihat Foto Belanjaan
                                                         </button>
                                                     )}
 
@@ -118,9 +121,9 @@ export default function CourierTugasAktifTab({
                                                             {task.status === 'delivering' ? (
                                                                 <div className="bg-blue-50 p-4 rounded-xl border border-blue-100 mb-2">
                                                                     <div className="flex justify-between items-center border-b border-blue-200 pb-2 mb-3">
-                                                                        <p className="text-[10px] font-bold text-blue-800 uppercase">🧾 Summary Belanjaan</p>
+                                                                        <p className="text-[10px] font-bold text-blue-800 uppercase flex items-center gap-1"><Receipt className="w-3.5 h-3.5" aria-hidden="true" /> Summary Belanjaan</p>
                                                                         <button onClick={() => { onOpenEditOrder(task); }} className="text-[10px] font-bold text-[#004aad] bg-white px-2.5 py-1.5 rounded-lg border border-blue-200 hover:bg-blue-100 transition shadow-sm flex items-center gap-1">
-                                                                            ✏️ Edit/Tambah List
+                                                                            <Pencil className="w-3.5 h-3.5" aria-hidden="true" /> Edit/Tambah List
                                                                         </button>
                                                                     </div>
                                                                     <div className="space-y-2 mb-3">
@@ -137,7 +140,7 @@ export default function CourierTugasAktifTab({
                                                                     </div>
                                                                     {jastipNote && (
                                                                         <div className="bg-yellow-50 p-3 rounded-xl border border-yellow-200 mt-2 mb-3 shadow-sm">
-                                                                            <p className="text-[10px] font-bold text-yellow-800 uppercase mb-1">📝 Catatan Pelanggan:</p>
+                                                                             <p className="text-[10px] font-bold text-yellow-800 uppercase mb-1 flex items-center gap-1"><FileText className="w-3.5 h-3.5" aria-hidden="true" /> Catatan Pelanggan:</p>
                                                                             <p className="text-xs text-yellow-900 font-medium whitespace-pre-wrap">{jastipNote}</p>
                                                                         </div>
                                                                     )}
@@ -150,14 +153,14 @@ export default function CourierTugasAktifTab({
                                                                 <>
                                                                     {jastipNote && (
                                                                         <div className="bg-yellow-50 p-3 rounded-xl border border-yellow-200 mb-3 shadow-sm">
-                                                                            <p className="text-[10px] font-bold text-yellow-800 uppercase mb-1">📝 Catatan Pelanggan:</p>
+                                                                         <p className="text-[10px] font-bold text-yellow-800 uppercase mb-1 flex items-center gap-1"><FileText className="w-3.5 h-3.5" aria-hidden="true" /> Catatan Pelanggan:</p>
                                                                             <p className="text-xs text-yellow-900 font-medium whitespace-pre-wrap">{jastipNote}</p>
                                                                         </div>
                                                                     )}
                                                                     <div className="flex justify-between items-center mb-2">
                                                                         <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">List Belanjaan Secara Spesifik:</p>
                                                                         <button onClick={() => { onOpenEditOrder(task); }} className="text-[10px] font-bold text-[#004aad] bg-blue-50 px-2.5 py-1.5 rounded-lg border border-blue-200 hover:bg-blue-100 transition shadow-sm flex items-center gap-1">
-                                                                            ✏️ Tambah/Edit List
+                                                                             <Pencil className="w-3.5 h-3.5" aria-hidden="true" /> Tambah/Edit List
                                                                         </button>
                                                                     </div>
                                                                     {jastipItemsObj.map((itemObj, idx) => {
@@ -191,24 +194,24 @@ export default function CourierTugasAktifTab({
                                                     ) : task.tipe_layanan === 'Antar Jemput' && ojekData ? (
                                                         <div className="mb-4 space-y-2">
                                                             <div className="bg-blue-50 p-3 rounded-xl border border-blue-200 shadow-sm">
-                                                                <p className="text-[10px] font-bold text-blue-800 uppercase mb-1 flex items-center gap-1">📍 Lokasi Jemput</p>
+                                                                <p className="text-[10px] font-bold text-blue-800 uppercase mb-1 flex items-center gap-1"><MapPin className="w-3.5 h-3.5" aria-hidden="true" /> Lokasi Jemput</p>
                                                                 <p className="text-xs text-blue-900 font-medium">{ojekData.jemput}</p>
                                                             </div>
                                                             <div className="bg-emerald-50 p-3 rounded-xl border border-emerald-200 shadow-sm">
-                                                                <p className="text-[10px] font-bold text-emerald-800 uppercase mb-1 flex items-center gap-1">🏁 Lokasi Tujuan</p>
+                                                                <p className="text-[10px] font-bold text-emerald-800 uppercase mb-1 flex items-center gap-1"><MapPin className="w-3.5 h-3.5" aria-hidden="true" /> Lokasi Tujuan</p>
                                                                 <p className="text-xs text-emerald-900 font-medium">{ojekData.tujuan}</p>
                                                             </div>
                                                             {ojekData.note && ojekData.note !== '-' && (
                                                                 <div className="bg-yellow-50 p-3 rounded-xl border border-yellow-200 shadow-sm">
-                                                                    <p className="text-[10px] font-bold text-yellow-800 uppercase mb-1 flex items-center gap-1">📝 Patokan / Catatan</p>
+                                                                    <p className="text-[10px] font-bold text-yellow-800 uppercase mb-1 flex items-center gap-1"><FileText className="w-3.5 h-3.5" aria-hidden="true" /> Patokan / Catatan</p>
                                                                     <p className="text-xs text-yellow-900 font-medium whitespace-pre-wrap">{ojekData.note}</p>
                                                                 </div>
                                                             )}
                                                             <div className="mt-2">
                                                                 <div className="flex justify-between items-center mb-2 mt-3">
-                                                                    <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">🛍️ Titipan Belanja / Barang:</p>
+                                                                    <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1"><ShoppingBag className="w-3.5 h-3.5" aria-hidden="true" /> Titipan Belanja / Barang:</p>
                                                                     <button onClick={() => { onOpenEditTitipan(task); }} className="text-[10px] font-bold text-[#004aad] bg-blue-50 px-2.5 py-1.5 rounded-lg border border-blue-200 hover:bg-blue-100 transition shadow-sm flex items-center gap-1">
-                                                                        ✏️ Tambah/Edit Titipan
+                                                                        <Pencil className="w-3.5 h-3.5" aria-hidden="true" /> Tambah/Edit Titipan
                                                                     </button>
                                                                 </div>
                                                                 {titipanObj.length > 0 ? (
@@ -251,32 +254,32 @@ export default function CourierTugasAktifTab({
                                                     ) : task.tipe_layanan === 'Kirim Barang' && kirimData ? (
                                                         <div className="mb-4 space-y-2">
                                                             <div className="bg-gray-100 p-3 rounded-xl border border-gray-300 shadow-sm text-center">
-                                                                <p className="text-[10px] font-bold text-gray-500 uppercase mb-1 flex justify-center items-center gap-1">📦 Barang yang Dikirim</p>
+                                                                <p className="text-[10px] font-bold text-gray-500 uppercase mb-1 flex justify-center items-center gap-1"><Package className="w-3.5 h-3.5" aria-hidden="true" /> Barang yang Dikirim</p>
                                                                 <p className="text-sm font-bold text-gray-800">{kirimData.barang}</p>
                                                             </div>
                                                             <div className="bg-blue-50 p-3 rounded-xl border border-blue-200 shadow-sm">
-                                                                <p className="text-[10px] font-bold text-blue-800 uppercase mb-1 flex items-center gap-1">📍 Lokasi Pengambilan</p>
+                                                                <p className="text-[10px] font-bold text-blue-800 uppercase mb-1 flex items-center gap-1"><MapPin className="w-3.5 h-3.5" aria-hidden="true" /> Lokasi Pengambilan</p>
                                                                 <p className="text-xs text-blue-900 font-medium">{kirimData.ambil}</p>
                                                             </div>
                                                             <div className="bg-emerald-50 p-3 rounded-xl border border-emerald-200 shadow-sm">
-                                                                <p className="text-[10px] font-bold text-emerald-800 uppercase mb-1 flex items-center gap-1">🏁 Lokasi Tujuan</p>
+                                                                <p className="text-[10px] font-bold text-emerald-800 uppercase mb-1 flex items-center gap-1"><MapPin className="w-3.5 h-3.5" aria-hidden="true" /> Lokasi Tujuan</p>
                                                                 <p className="text-xs text-emerald-900 font-medium">{kirimData.tujuan}</p>
                                                             </div>
                                                             <div className="bg-indigo-50 p-3 rounded-xl border border-indigo-200 shadow-sm">
-                                                                <p className="text-[10px] font-bold text-indigo-800 uppercase mb-1 flex items-center gap-1">👤 Nama Penerima</p>
+                                                                <p className="text-[10px] font-bold text-indigo-800 uppercase mb-1 flex items-center gap-1"><UserRound className="w-3.5 h-3.5" aria-hidden="true" /> Nama Penerima</p>
                                                                 <p className="text-sm font-bold text-indigo-900">{kirimData.penerima}</p>
                                                             </div>
                                                             {kirimData.note && kirimData.note !== '-' && (
                                                                 <div className="bg-yellow-50 p-3 rounded-xl border border-yellow-200 shadow-sm">
-                                                                    <p className="text-[10px] font-bold text-yellow-800 uppercase mb-1 flex items-center gap-1">📝 Catatan Tambahan</p>
+                                                                <p className="text-[10px] font-bold text-yellow-800 uppercase mb-1 flex items-center gap-1"><FileText className="w-3.5 h-3.5" aria-hidden="true" /> Catatan Tambahan</p>
                                                                     <p className="text-xs text-yellow-900 font-medium whitespace-pre-wrap">{kirimData.note}</p>
                                                                 </div>
                                                             )}
                                                             <div className="mt-2">
                                                                 <div className="flex justify-between items-center mb-2 mt-3">
-                                                                    <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">🛍️ Titipan Belanja / Barang:</p>
+                                                                    <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1"><ShoppingBag className="w-3.5 h-3.5" aria-hidden="true" /> Titipan Belanja / Barang:</p>
                                                                     <button onClick={() => { onOpenEditTitipan(task); }} className="text-[10px] font-bold text-[#004aad] bg-blue-50 px-2.5 py-1.5 rounded-lg border border-blue-200 hover:bg-blue-100 transition shadow-sm flex items-center gap-1">
-                                                                        ✏️ Tambah/Edit Titipan
+                                                                        <Pencil className="w-3.5 h-3.5" aria-hidden="true" /> Tambah/Edit Titipan
                                                                     </button>
                                                                 </div>
                                                                 {titipanObj.length > 0 ? (
@@ -320,7 +323,13 @@ export default function CourierTugasAktifTab({
                                                         <div className="bg-gray-50 p-3 rounded-lg text-xs font-mono border border-gray-100 mb-3 whitespace-pre-wrap shadow-inner">{task.raw_order_text}</div>
                                                     )}
 
-                                                    {/* Info Harga Talangan & Ongkir */}
+                                                   {/* Info Harga Talangan & Ongkir */}
+                                                   {isAdminEditedFee(task) && (
+                                                       <div className="flex items-start gap-2 mb-3 p-3 rounded-xl border border-amber-200 bg-amber-50 text-amber-800 text-[11px] font-bold">
+                                                           <span aria-hidden="true">⚠️</span>
+                                                           <span>Ongkir order ini sudah diedit admin. Gunakan nominal terbaru di bawah.</span>
+                                                       </div>
+                                                   )}
                                                     {task.status === 'delivering' ? (
                                                         <div className="bg-emerald-50 p-4 rounded-xl border border-emerald-200 space-y-2 mb-4">
                                                             <div className="flex justify-between items-center border-b border-emerald-200 pb-2">
@@ -356,16 +365,16 @@ export default function CourierTugasAktifTab({
                                                                     <button onClick={() => {
                                                                         onOpenKendala(task);
                                                                     }} className="w-full text-xs font-bold text-orange-500 hover:text-orange-700 border border-orange-200 bg-orange-50 py-3 rounded-xl transition shadow-sm">
-                                                                        ⚠️ Lapor Kendala
+                                                                    <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" /> Lapor Kendala
                                                                     </button>
                                                                     <button onClick={() => onSendBillToAdmin(task)} className="w-full bg-[#004aad] text-white font-bold py-3.5 rounded-xl shadow-[0_4px_0_#1d4ed8] active:shadow-[0_0px_0_#1d4ed8] active:translate-y-1 transition text-xs flex justify-center items-center gap-1 uppercase tracking-wider">
-                                                                        🧾 Kirim Tagihan ke Admin
+                                                                    <Receipt className="w-3.5 h-3.5" aria-hidden="true" /> Kirim Tagihan ke Admin
                                                                     </button>
                                                                 </>
                                                             )}
                                                             {task.status === 'delivering' && (
                                                                 <button onClick={() => onCompleteOrder(task)} className="w-full bg-[#10b981] text-white font-bold py-4 rounded-xl shadow-md transition transform hover:-translate-y-1 text-sm mt-2 flex justify-center items-center gap-1">
-                                                                    ✅ Selesaikan Order (Uang Diterima)
+                                                                    <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" /> Selesaikan Order (Uang Diterima)
                                                                 </button>
                                                             )}
                                                         </div>
@@ -374,7 +383,7 @@ export default function CourierTugasAktifTab({
                                                     {isHold && (
                                                         <div className="pl-2 mt-2">
                                                             <div className="bg-orange-100 p-2.5 rounded-lg border border-orange-200 shadow-inner">
-                                                                <p className="text-[10px] font-bold text-orange-800 uppercase mb-1">💬 Laporan Kendala Kamu:</p>
+                                                                        <p className="text-[10px] font-bold text-orange-800 uppercase mb-1 flex items-center gap-1"><MessageCircle className="w-3.5 h-3.5" aria-hidden="true" /> Laporan Kendala Kamu:</p>
                                                                 <p className="text-xs text-orange-900 font-bold whitespace-pre-wrap">{task.kendala_info}</p>
                                                             </div>
                                                             <div className="flex gap-2 mt-4">

@@ -31,7 +31,12 @@ export const generateReceiptBlob = async (order, courier = {}, jastipPrices = {}
 
     if (isBelanja) {
       if (order.bill_details) {
-        const lines = order.bill_details.split('\n').filter(l => l.trim().length > 0);
+        const lines = order.bill_details
+          .split('\n')
+          .filter(l => l.trim().length > 0)
+          // Marker ini hanya metadata internal untuk UI kurir, bukan item
+          // yang boleh ditampilkan kepada customer di struk tagihan.
+          .filter(l => !l.includes('[ADMIN_ONGKIR_EDITED]'));
         parsedItems = lines.map(line => {
           const match = line.match(/^- (.*):\s*Rp\s*(.*)$/);
           if (match) return { name: match[1].trim(), priceText: match[2].trim() };

@@ -1,6 +1,12 @@
 import ServiceBadge from "../../components/ui/ServiceBadge";
 import { formatDateTime, calculateDuration } from "../../utils/helpers";
 
+const getAdminVisibleBillDetails = (billDetails) => billDetails
+    ?.split('\n')
+    .filter(line => !line.includes('[ADMIN_ONGKIR_EDITED]'))
+    .join('\n')
+    .trim();
+
 // ? [LEVEL 3 #12] Tab Riwayat Admin � di-extract dari App.jsx
 // Semua state filter, pencarian, pagination, dan handler tetap di App.jsx (lift-state-stays).
 export default function AdminRiwayatTab({
@@ -90,9 +96,9 @@ export default function AdminRiwayatTab({
                                                                 </button>
                                                             )}
 
-                                                            {o.tipe_layanan === 'Belanja' && o.bill_details ? (
+                                                            {o.tipe_layanan === 'Belanja' && getAdminVisibleBillDetails(o.bill_details) ? (
                                                                 <div className="bg-blue-50 p-2.5 rounded-lg text-[10px] font-mono border border-blue-100 mb-3 whitespace-pre-wrap text-blue-800 flex-grow">
-                                                                    <strong className="text-blue-900 block mb-1">Rincian Belanja:</strong>{o.bill_details}
+                                                                    <strong className="text-blue-900 block mb-1">Rincian Belanja:</strong>{getAdminVisibleBillDetails(o.bill_details)}
                                                                 </div>
                                                             ) : (
                                                                 <div className="bg-gray-50 p-2.5 rounded-lg text-[10px] font-mono border border-gray-100 mb-3 flex-grow line-clamp-3 whitespace-pre-wrap">{o.raw_order_text}</div>

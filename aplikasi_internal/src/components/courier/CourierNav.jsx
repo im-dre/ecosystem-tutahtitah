@@ -1,11 +1,13 @@
 
+import { Clock3, MessageCircle } from 'lucide-react';
+
 const CourierNav = ({ courierMainTab, setCourierMainTab, activeOrdersCount, forwardedReportsCount, unreadChatCount = 0 }) => {
     const menuItems = [
         { key: 'tugas', icon: '/dekstop-icon.webp', label: 'Live Orderan', badge: activeOrdersCount },
         { key: 'riwayat', icon: '/clock-icon.webp', label: 'Riwayat Order' },
         { key: 'analitik', icon: '/chart-icon.webp', label: 'Laporan Analitik', badge: forwardedReportsCount },
-        { key: 'attendance', emoji: '⏱️', label: 'Absensi & Gaji' },
-        { key: 'chat', emoji: '💬', label: 'Chat', badge: unreadChatCount },
+        { key: 'attendance', Icon: Clock3, label: 'Absensi & Gaji' },
+        { key: 'chat', Icon: MessageCircle, label: 'Chat', badge: unreadChatCount },
         { key: 'profil', icon: '/avatar-icon.webp', label: 'Profil Kurir' },
     ];
 
@@ -16,14 +18,14 @@ const CourierNav = ({ courierMainTab, setCourierMainTab, activeOrdersCount, forw
 
                 {/* Tablet: top horizontal tab bar */}
                 <div className="hidden md:flex lg:hidden bg-white border-b border-gray-200 shadow-sm px-2 gap-1">
-                    {menuItems.map(({ key, icon, emoji, label, badge }) => (
+                    {menuItems.map(({ key, icon, Icon, label, badge }) => (
                         <button key={key} onClick={() => setCourierMainTab(key)}
                             className={`relative flex items-center gap-2 px-4 py-3 font-bold text-sm border-b-2 transition whitespace-nowrap flex-1 justify-center ${courierMainTab === key
                                 ? 'text-[#004aad] border-[#004aad] bg-blue-50/50'
                                 : 'text-gray-500 border-transparent hover:text-gray-700 hover:bg-gray-50'
                                 }`}>
-                            {emoji ? (
-                                <span className={`text-xl ${courierMainTab === key ? '' : 'grayscale opacity-50'}`}>{emoji}</span>
+                            {Icon ? (
+                                <Icon className={`w-5 h-5 ${courierMainTab === key ? '' : 'opacity-50'}`} aria-hidden="true" />
                             ) : (
                                 <img src={icon} className={`w-5 h-5 object-contain ${courierMainTab === key ? '' : 'grayscale opacity-50'}`} alt={label} />
                             )}
@@ -38,14 +40,14 @@ const CourierNav = ({ courierMainTab, setCourierMainTab, activeOrdersCount, forw
                 {/* Desktop: left vertical sidebar */}
                 <div className="hidden lg:flex flex-col w-56 bg-white border-r border-gray-200 shadow-sm min-h-screen sticky top-0 pt-6">
                     <p className="text-[9px] font-bold uppercase tracking-widest text-gray-400 px-5 mb-3">Menu</p>
-                    {menuItems.map(({ key, icon, emoji, label, badge }) => (
+                    {menuItems.map(({ key, icon, Icon, label, badge }) => (
                         <button key={key} onClick={() => setCourierMainTab(key)}
                             className={`relative flex items-center gap-3 mx-3 px-3 py-3 rounded-xl font-bold text-sm transition mb-1 ${courierMainTab === key
                                 ? 'bg-blue-50/50 text-[#004aad] shadow-sm border border-blue-100'
                                 : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900 border border-transparent'
                                 }`}>
-                            {emoji ? (
-                                <span className={`text-xl ${courierMainTab === key ? '' : 'grayscale opacity-60'}`}>{emoji}</span>
+                            {Icon ? (
+                                <Icon className={`w-5 h-5 ${courierMainTab === key ? '' : 'opacity-60'}`} aria-hidden="true" />
                             ) : (
                                 <img src={icon} className={`w-5 h-5 object-contain ${courierMainTab === key ? '' : 'grayscale opacity-60'}`} alt={label} />
                             )}
@@ -80,14 +82,14 @@ const CourierNav = ({ courierMainTab, setCourierMainTab, activeOrdersCount, forw
 
                 {[{ key: 'riwayat', icon: '/clock-icon.webp', label: 'Riwayat' },
                 { key: 'analitik', icon: '/chart-icon.webp', label: 'Analitik' },
-                { key: 'attendance', emoji: '⏱️', label: 'Absen' },
-                { key: 'chat', emoji: '💬', label: 'Chat' },
-                { key: 'profil', icon: '/avatar-icon.webp', label: 'Profil' }].map(({ key, icon, emoji, label }) => (
+                { key: 'attendance', Icon: Clock3, label: 'Absen' },
+                { key: 'chat', Icon: MessageCircle, label: 'Chat' },
+                { key: 'profil', icon: '/avatar-icon.webp', label: 'Profil' }].map(({ key, icon, Icon, label }) => (
                     <button key={key} onClick={() => setCourierMainTab(key)}
                         className={`relative flex flex-col items-center justify-center gap-1 py-2 font-bold text-[10px] w-full flex-1 transition-all duration-300 active:scale-95 ${courierMainTab === key ? 'text-[#004aad] -translate-y-1' : 'text-gray-400'
                             }`}>
-                        {emoji ? (
-                            <span className={`text-2xl ${courierMainTab === key ? 'scale-110 drop-shadow-sm' : 'grayscale opacity-50 scale-100'}`}>{emoji}</span>
+                        {Icon ? (
+                            <Icon className={`w-6 h-6 ${courierMainTab === key ? 'scale-110 drop-shadow-sm' : 'opacity-50 scale-100'}`} aria-hidden="true" />
                         ) : (
                             <img src={icon} className={`w-6 h-6 object-contain transition-all duration-300 ${courierMainTab === key ? 'scale-110 drop-shadow-sm' : 'grayscale opacity-50 scale-100'}`} alt={label} />
                         )}

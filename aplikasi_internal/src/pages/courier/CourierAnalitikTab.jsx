@@ -1,4 +1,5 @@
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip as RechartsTooltip, XAxis, YAxis } from "recharts";
+import { AlertTriangle, Bike, CheckCircle2, CircleDollarSign, Hourglass, Package, ShoppingCart, Star } from "lucide-react";
 
 // [LEVEL 3 #14] Tab Analitik Kurir di-extract dari App.jsx.
 // State filter dan kalkulasi analitik tetap di App.jsx.
@@ -34,19 +35,22 @@ export default function CourierAnalitikTab({ courierFilterPeriod, setCourierFilt
                                             <div className="bg-[#004aad] text-white p-5 rounded-2xl shadow-md relative overflow-hidden">
                                                 <div className="absolute bottom-0 right-0 -mb-4 -mr-4 w-24 h-24 bg-white/10 rounded-full opacity-50 blur-xl pointer-events-none"></div>
                                                 <h3 className="text-sm font-bold mb-4 flex items-center gap-2 text-blue-100">
-                                                    💰 Laporan Keuangan
+                                                    <CircleDollarSign className="w-4 h-4" aria-hidden="true" /> Laporan Keuangan
                                                 </h3>
                                                 <div className="space-y-3 relative z-10">
                                                     <div className="flex justify-between items-end border-b border-white/20 pb-2">
                                                         <span className="text-[11px] font-medium text-blue-200">Pendapatan Kotor</span>
                                                         <span className="text-lg font-bold text-[#ffde59] notranslate">Rp {courierAnalytics.pendapatan.toLocaleString('id-ID')}</span>
                                                     </div>
-                                                    <div className="flex justify-between items-center">
-                                                        <span className="text-[10px] text-blue-300 flex items-center gap-1.5">
-                                                            Potongan Admin & Kas
-                                                            <span className="bg-white/20 text-white px-1.5 py-0.5 rounded text-[9px] font-bold">{courierAnalytics.potonganPersen}%</span>
-                                                        </span>
-                                                        <span className="text-[11px] font-bold text-red-300 notranslate">- Rp {courierAnalytics.potongan.toLocaleString('id-ID')}</span>
+                                                    <div className="space-y-2 border-b border-white/20 pb-3">
+                                                        <div className="flex justify-between items-center">
+                                                            <span className="text-[10px] text-blue-300">Potongan Admin ({courierAnalytics.adminProfitShare || 0}%)</span>
+                                                            <span className="text-[11px] font-bold text-red-300 notranslate">- Rp {(courierAnalytics.potonganAdmin || 0).toLocaleString('id-ID')}</span>
+                                                        </div>
+                                                        <div className="flex justify-between items-center">
+                                                            <span className="text-[10px] text-blue-300">Uang Kas</span>
+                                                            <span className="text-[11px] font-bold text-red-300 notranslate">- Rp {(courierAnalytics.potonganKas || 0).toLocaleString('id-ID')}</span>
+                                                        </div>
                                                     </div>
                                                     <div className="flex justify-between items-center border-b border-white/20 pb-3">
                                                         <span className="text-[10px] text-blue-300">Denda Target Mingguan</span>
@@ -64,13 +68,12 @@ export default function CourierAnalitikTab({ courierFilterPeriod, setCourierFilt
                                                 <div className="absolute top-0 right-0 -mt-8 -mr-8 w-32 h-32 bg-yellow-50 rounded-full opacity-50 pointer-events-none"></div>
                                                 <div className="relative z-10 flex items-center gap-3">
                                                     <div className="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center shadow-inner">
-                                                        <span className="text-2xl">⭐</span>
+                                                <Star className="w-7 h-7 text-yellow-500 fill-yellow-400" aria-hidden="true" />
                                                     </div>
                                                     <div>
                                                         <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-0.5">Rating Keseluruhan</h3>
                                                         <div className="flex items-end gap-1.5">
                                                             <span className="text-2xl font-black text-gray-900 leading-none">{courierRatingStats[user?.id]?.average || '0.0'}</span>
-                                                            <span className="text-[10px] font-bold text-gray-400 mb-1">/ 5.0</span>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -84,14 +87,11 @@ export default function CourierAnalitikTab({ courierFilterPeriod, setCourierFilt
                                             {/* SECTION PELANGGARAN */}
                                             <div className="bg-white rounded-2xl p-4 shadow-sm border-2 border-red-200 flex items-center gap-4">
                                                 <div className="w-12 h-12 bg-red-50 border border-red-100 rounded-xl flex items-center justify-center text-2xl shrink-0 shadow-inner">
-                                                    🚨
+                                                    <AlertTriangle className="w-7 h-7 text-red-500" aria-hidden="true" />
                                                 </div>
                                                 <div>
                                                     <p className="text-[11px] text-red-800/70 font-bold uppercase tracking-wider mb-0.5">Total Peringatan</p>
-                                                    <p className="text-2xl font-black text-red-600 leading-none">
-                                                        {courierProfile?.warning_points || 0}
-                                                        <span className="text-sm font-bold text-red-300 ml-1">Poin</span>
-                                                    </p>
+                                                    <p className="text-xl font-black text-red-700">{courierProfile?.warning_points || 0}</p>
                                                 </div>
                                             </div>
 
@@ -132,7 +132,7 @@ export default function CourierAnalitikTab({ courierFilterPeriod, setCourierFilt
                                                                         )}
                                                                     </div>
                                                                     <span className={`text-[10px] font-bold px-2 py-1 rounded-full ${displayStatus === 'resolved' ? 'bg-emerald-100 text-emerald-700' : 'bg-orange-100 text-orange-700'}`}>
-                                                                        {report.orders?.is_deleted ? '✅ Selesai (Dihapus)' : displayStatus === 'resolved' ? '✅ Selesai' : '⏳ Pending'}
+                                                                        <span className="inline-flex items-center gap-1">{report.orders?.is_deleted || displayStatus === 'resolved' ? <CheckCircle2 className="w-3 h-3" aria-hidden="true" /> : <Hourglass className="w-3 h-3" aria-hidden="true" />} {report.orders?.is_deleted ? 'Selesai (Dihapus)' : displayStatus === 'resolved' ? 'Selesai' : 'Pending'}</span>
                                                                     </span>
                                                                 </div>
 
@@ -208,9 +208,9 @@ export default function CourierAnalitikTab({ courierFilterPeriod, setCourierFilt
 
                                                     <div className="col-span-2 bg-gray-50 p-3 rounded-xl border border-gray-100 flex flex-col justify-center gap-1.5 mt-1">
                                                         <p className="text-[10px] font-bold text-gray-500 uppercase mb-1">Rincian Layanan Sukses</p>
-                                                        <div className="flex justify-between items-center"><span className="text-[10px] font-bold text-gray-600">🛒 Belanja</span> <span className="text-[10px] font-bold text-gray-600">{courierAnalytics.belanjaSks}</span></div>
-                                                        <div className="flex justify-between items-center"><span className="text-[10px] font-bold text-gray-600">🛵 Ojek</span> <span className="text-[10px] font-bold text-gray-600">{courierAnalytics.ojekSks}</span></div>
-                                                        <div className="flex justify-between items-center"><span className="text-[10px] font-bold text-gray-600">📦 Kirim Barang</span> <span className="text-[10px] font-bold text-gray-600">{courierAnalytics.kirimSks}</span></div>
+                                                        <div className="flex justify-between items-center"><span className="text-[10px] font-bold text-gray-600 flex items-center gap-1"><ShoppingCart className="w-3.5 h-3.5" aria-hidden="true" /> Belanja</span><span className="text-[10px] font-bold text-gray-600">{courierAnalytics.belanjaSks}</span></div>
+                                                        <div className="flex justify-between items-center"><span className="text-[10px] font-bold text-gray-600 flex items-center gap-1"><Bike className="w-3.5 h-3.5" aria-hidden="true" /> Ojek</span> <span className="text-[10px] font-bold text-gray-600">{courierAnalytics.ojekSks}</span></div>
+                                                        <div className="flex justify-between items-center"><span className="text-[10px] font-bold text-gray-600 flex items-center gap-1"><Package className="w-3.5 h-3.5" aria-hidden="true" /> Kirim Barang</span><span className="text-[10px] font-bold text-gray-600">{courierAnalytics.kirimSks}</span></div>
                                                     </div>
                                                 </div>
                                             </div>

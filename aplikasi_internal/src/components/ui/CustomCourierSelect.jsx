@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { ChevronDown } from "lucide-react";
 
 /**
  * CustomCourierSelect
@@ -45,7 +46,7 @@ const CustomCourierSelect = ({
         >
           {selected ? selected.full_name : placeholder}
         </span>
-        <span className="text-gray-400 text-[10px]">â–¼</span>
+        <ChevronDown className="w-4 h-4 shrink-0 text-gray-400" aria-hidden="true" />
       </div>
 
       {isOpen && (

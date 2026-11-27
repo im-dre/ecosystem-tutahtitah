@@ -4,6 +4,7 @@
 // State global (user, courierProfile) + aksi (onSave, handleLogout) via props.
 // ==========================================================================
 import { useState } from "react";
+import { Pencil } from "lucide-react";
 
 export default function CourierProfilTab({ user, courierProfile, onSave, handleLogout }) {
     // STATE LOKAL — eksklusif tab profil
@@ -58,7 +59,7 @@ export default function CourierProfilTab({ user, courierProfile, onSave, handleL
                     {/* Edit button */}
                     {courierProfile && !isEditingCourierProfile && (
                         <button onClick={handleEditCourierProfile} className="shrink-0 bg-white/15 hover:bg-white/25 border border-white/20 text-white text-[10px] font-bold px-3 py-1.5 rounded-lg transition flex items-center gap-1">
-                            ✏️ Edit
+                            <Pencil className="w-3.5 h-3.5" aria-hidden="true" /> Edit
                         </button>
                     )}
                 </div>
@@ -78,7 +79,7 @@ export default function CourierProfilTab({ user, courierProfile, onSave, handleL
                         </div>
                         {courierProfile && !isEditingCourierProfile && (
                             <button onClick={handleEditCourierProfile} className="bg-blue-50 text-[#004aad] text-xs font-bold px-4 py-2 rounded-xl border border-blue-100 hover:bg-blue-100 transition flex items-center gap-2">
-                                ✏️ Edit Profil
+                                <Pencil className="w-3.5 h-3.5" aria-hidden="true" /> Edit Profil
                             </button>
                         )}
                     </div>
