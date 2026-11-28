@@ -2,6 +2,7 @@ import ServiceBadge from "../../components/ui/ServiceBadge";
 import CustomCourierSelect from "../../components/ui/CustomCourierSelect";
 import { formatDateTime, getWaLink } from "../../utils/helpers";
 import { Inbox } from "lucide-react";
+import GroupAssignmentPanel from "./GroupAssignmentPanel";
 
 const getAdminVisibleBillDetails = (billDetails) => billDetails
     ?.split('\n')
@@ -10,7 +11,7 @@ const getAdminVisibleBillDetails = (billDetails) => billDetails
     .trim();
 
 // [LEVEL 4 #15] UI operasional admin. State global, realtime, dan mutasi data tetap di App.jsx.
-export default function AdminOperasionalTab({ adminOperasionalTab, setAdminOperasionalTab, adminOperasionalSubTab, setAdminOperasionalSubTab, adminPendingOrders, adminProcessingOrders, dispatchInputs, setDispatchInputs, couriersList, activeCourierCounts, courierRatingStats, isCustomOrderOpen, isTogglingCustomOrder, customOrderMerchantId, onCopyFormat, onToggleCustomOrder, onSetLightboxImg, onDispatch, onCancelPendingOrder, onReplaceCourier, onEditOngkir, onSendBillToCustomer, onEditOrder, onOpenManualOrder }) {
+export default function AdminOperasionalTab({ adminOperasionalTab, setAdminOperasionalTab, adminOperasionalSubTab, setAdminOperasionalSubTab, adminPendingOrders, adminProcessingOrders, dispatchInputs, setDispatchInputs, couriersList, activeCourierCounts, courierRatingStats, isCustomOrderOpen, isTogglingCustomOrder, customOrderMerchantId, onCopyFormat, onToggleCustomOrder, onSetLightboxImg, onDispatch, onCancelPendingOrder, onReplaceCourier, onEditOngkir, onSendBillToCustomer, onEditOrder, onOpenManualOrder, groupAssignments, groupAssignmentLoading, onLoadGroupAssignments, onRemoveGroupAssignment }) {
   return (
 <div className="space-y-4">
     {/* QUICK ACTIONS & TOGGLES HEADER */}
@@ -181,6 +182,7 @@ export default function AdminOperasionalTab({ adminOperasionalTab, setAdminOpera
                                 <span className="text-[10px] font-bold text-gray-400">{formatDateTime(o.created_at)}</span>
                             </div>
                         <div className="pl-2">
+                            {o.is_group_order && <GroupAssignmentPanel order={o} assignments={groupAssignments[o.id] || []} loading={groupAssignmentLoading[o.id]} onRefresh={() => onLoadGroupAssignments(o.id)} onRemove={(assignmentId, reason) => onRemoveGroupAssignment(o.id, assignmentId, reason)} />}
                             <div className="flex justify-between items-center mb-1">
                                 <p className="font-bold text-gray-900 text-sm truncate">{o.customer_name || o.customer_wa.split('-')[0]}</p>
                                 <a href={getWaLink(o.customer_wa)} target="_blank" rel="noreferrer" className="bg-[#25D366]/10 text-[#128C7E] hover:bg-[#25D366] hover:text-white px-2 py-1 rounded text-[10px] font-bold transition shadow-sm border border-[#25D366]/30 flex items-center gap-1 shrink-0">

@@ -102,6 +102,12 @@ export default function App() {
     const [loading, setLoading] = useState(false);
 
     const [allOrders, setAllOrders] = useState([]);
+    const [groupAssignments, setGroupAssignments] = useState({});
+    const [groupAssignmentLoading, setGroupAssignmentLoading] = useState({});
+    const [courierGroupAssignments, setCourierGroupAssignments] = useState([]);
+    const [courierGroupAssignmentsLoading, setCourierGroupAssignmentsLoading] = useState(false);
+    const [submittingGroupBillId, setSubmittingGroupBillId] = useState(null);
+    const [updatingGroupFeeId, setUpdatingGroupFeeId] = useState(null);
     const [adminHistoricalOrders, setAdminHistoricalOrders] = useState([]);
     const [courierHistoricalOrders, setCourierHistoricalOrders] = useState([]);
     const [isFetchingHistory, setIsFetchingHistory] = useState(false);
@@ -891,12 +897,105 @@ export default function App() {
 
     const fetchActiveOrders = useCallback(async () => {
         const { data, error } = await supabase.from("orders")
-            .select("id, status, total_price, customer_name, customer_address, created_at, delivery_fee, is_deleted, customer_wa, raw_order_text, assigned_courier_id, bill_details, kendala_info, image_url, tipe_layanan, bill_sent, completed_at, dispatched_at, failed_couriers, inputted_by")
+            .select("id, status, total_price, customer_name, customer_address, created_at, delivery_fee, is_deleted, customer_wa, raw_order_text, assigned_courier_id, bill_details, kendala_info, image_url, tipe_layanan, bill_sent, completed_at, dispatched_at, failed_couriers, inputted_by, is_group_order, group_bill_ready, group_bill_sent_at")
             .in("status", ["pending", "processing", "hold", "waiting_customer", "delivering"])
             .eq("is_deleted", false).order("created_at", { ascending: false }).limit(500);
         if (error) throw error;
         setAllOrders(data || []);
     }, []);
+
+    const loadGroupAssignments = useCallback(async (orderId) => {
+        setGroupAssignmentLoading(prev => ({ ...prev, [orderId]: true }));
+        try {
+            const { data, error } = await supabase.rpc('admin_get_group_order', { p_order_id: orderId });
+            if (error) throw error;
+            setGroupAssignments(prev => ({ ...prev, [orderId]: data || [] }));
+        } catch (error) {
+            console.error('Gagal memuat assignment group:', error);
+            showNotif('Gagal memuat detail group order', 'error');
+        } finally {
+            setGroupAssignmentLoading(prev => ({ ...prev, [orderId]: false }));
+        }
+    }, []);
+
+    const loadCourierGroupAssignments = useCallback(async () => {
+        if (!user?.id || user.role !== 'courier') return;
+        setCourierGroupAssignmentsLoading(true);
+        try {
+            const { data, error } = await supabase.rpc('courier_get_my_group_assignments');
+            if (error) throw error;
+            setCourierGroupAssignments(data || []);
+        } catch (error) {
+            console.error('Gagal memuat assignment group kurir:', error);
+            showNotif('Gagal memuat tugas group order', 'error');
+        } finally {
+            setCourierGroupAssignmentsLoading(false);
+        }
+    }, [user?.id, user?.role]);
+
+    const updateCourierGroupAssignmentFee = async (assignmentId, deliveryFee) => {
+        const parsedFee = Number(deliveryFee);
+        if (!Number.isFinite(parsedFee) || parsedFee < 0) {
+            showNotif('Nominal ongkir tidak valid.', 'error');
+            return false;
+        }
+        setUpdatingGroupFeeId(assignmentId);
+        try {
+            const { error } = await supabase.rpc('courier_update_assignment_fee', {
+                p_assignment_id: assignmentId,
+                p_delivery_fee: parsedFee
+            });
+            if (error) throw error;
+            showNotif('Ongkir assignment berhasil diperbarui.', 'success');
+            await loadCourierGroupAssignments();
+            return true;
+        } catch (error) {
+            showNotif(`Gagal memperbarui ongkir: ${error.message}`, 'error');
+            return false;
+        } finally {
+            setUpdatingGroupFeeId(null);
+        }
+    };
+
+    const submitCourierGroupBill = async (assignmentId, billSubtotal, billDetails) => {
+        const parsedSubtotal = Number(billSubtotal);
+        if (!Number.isFinite(parsedSubtotal) || parsedSubtotal < 0) {
+            showNotif('Subtotal tagihan tidak valid.', 'error');
+            return false;
+        }
+        if (!String(billDetails || '').trim()) {
+            showNotif('Detail tagihan wajib diisi.', 'error');
+            return false;
+        }
+        setSubmittingGroupBillId(assignmentId);
+        try {
+            const { error } = await supabase.rpc('courier_submit_assignment_bill', {
+                p_assignment_id: assignmentId,
+                p_bill_subtotal: parsedSubtotal,
+                p_bill_details: String(billDetails).trim()
+            });
+            if (error) throw error;
+            showNotif('Bill group berhasil dikirim ke admin.', 'success');
+            await Promise.all([loadCourierGroupAssignments(), fetchActiveOrders()]);
+            return true;
+        } catch (error) {
+            showNotif(`Gagal mengirim bill group: ${error.message}`, 'error');
+            return false;
+        } finally {
+            setSubmittingGroupBillId(null);
+        }
+    };
+
+    const removeGroupAssignment = async (orderId, assignmentId, reason) => {
+        try {
+            const { error } = await supabase.rpc('admin_remove_group_assignment', { p_assignment_id: assignmentId, p_reason: reason });
+            if (error) throw error;
+            showNotif('Assignment kurir berhasil dihapus.', 'success');
+            await loadGroupAssignments(orderId);
+        } catch (error) {
+            showNotif(`Gagal menghapus assignment: ${error.message}`, 'error');
+        }
+    };
 
     const fetchEmployees = useCallback(async () => {
         const [couriersResult, employeesResult] = await Promise.all([
@@ -1240,7 +1339,10 @@ export default function App() {
             setLoading(true);
             const initialRequests = [fetchActiveOrders(), fetchEmployees(), fetchRatingsAndSettings()];
             if (user.role === 'admin' || user.role === 'superadmin') initialRequests.push(fetchCustomers());
-            if (user.role === 'courier') initialRequests.push(fetchCourierProfile(user.id));
+            if (user.role === 'courier') {
+                initialRequests.push(fetchCourierProfile(user.id));
+                initialRequests.push(loadCourierGroupAssignments());
+            }
             void Promise.all(initialRequests).catch(error => console.error('Gagal memuat data aplikasi:', error)).finally(() => setLoading(false));
             requestNotificationPermission();
             if (user.role === 'admin' || user.role === 'superadmin') void fetchReportsData();
@@ -1321,6 +1423,15 @@ export default function App() {
             .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'orders' }, (p) => {
                 setAllOrders(prev => prev.filter(o => o.id !== p.old.id));
             })
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'order_assignments' }, (p) => {
+                if (user.role === 'courier') {
+                    void loadCourierGroupAssignments();
+                }
+                if (user.role === 'admin' || user.role === 'superadmin') {
+                    const orderId = p.new?.order_id || p.old?.order_id;
+                    if (orderId) void loadGroupAssignments(orderId);
+                }
+            })
             .on('postgres_changes', { event: '*', schema: 'public', table: 'employees' }, (p) => {
                 if (p.eventType === 'INSERT') {
                     setAllEmployees(prev => [p.new, ...prev]);
@@ -1351,11 +1462,35 @@ export default function App() {
             .subscribe();
 
         return () => { window.clearTimeout(initialFetchTimer); supabase.removeChannel(channel); };
-    }, [user, fetchActiveOrders, fetchEmployees, fetchCustomers, fetchCourierProfile, fetchRatingsAndSettings, fetchReportsData, fetchCourierReportsData, requestNotificationPermission]);
+    }, [user, fetchActiveOrders, fetchEmployees, fetchCustomers, fetchCourierProfile, fetchRatingsAndSettings, fetchReportsData, fetchCourierReportsData, loadCourierGroupAssignments, loadGroupAssignments, requestNotificationPermission]);
 
     const adminPendingOrders = allOrders.filter(o => o.status === 'pending');
     const adminProcessingOrders = allOrders.filter(o => o.status === 'processing' || o.status === 'hold' || o.status === 'waiting_customer' || o.status === 'delivering');
-    const courierActiveOrders = allOrders.filter(o => (o.status === 'processing' || o.status === 'hold' || o.status === 'delivering') && o.assigned_courier_id === user?.id);
+    const courierGroupOrders = courierGroupAssignments.map(assignment => ({
+        id: assignment.order_id,
+        assignment_id: assignment.assignment_id,
+        assigned_courier_id: assignment.courier_id,
+        delivery_fee: assignment.delivery_fee,
+        assignment_status: assignment.assignment_status,
+        bill_subtotal: assignment.bill_subtotal,
+        bill_details: assignment.bill_details,
+        bill_submitted_at: assignment.bill_submitted_at,
+        is_group_order: assignment.is_group_order,
+        group_bill_ready: assignment.group_bill_ready,
+        status: assignment.order_status,
+        customer_name: assignment.customer_name,
+        customer_wa: assignment.customer_wa,
+        customer_address: assignment.customer_address,
+        raw_order_text: assignment.raw_order_text,
+        tipe_layanan: assignment.tipe_layanan,
+        image_url: assignment.image_url,
+        created_at: assignment.order_created_at,
+        failed_couriers: assignment.failed_couriers
+    }));
+    const courierActiveOrders = [
+        ...allOrders.filter(o => (o.status === 'processing' || o.status === 'hold' || o.status === 'delivering') && o.assigned_courier_id === user?.id),
+        ...courierGroupOrders.filter(groupOrder => !allOrders.some(order => order.id === groupOrder.id))
+    ];
     const courierHistoryOrders = courierHistoricalOrders.filter(o => {
         return ((o.status === 'completed' || o.status === 'cancelled') && o.assigned_courier_id === user?.id) || (o.failed_couriers && Array.isArray(o.failed_couriers) && o.failed_couriers.some(fc => fc.id === user?.id));
     });
@@ -2298,6 +2433,10 @@ export default function App() {
                                     onSendBillToCustomer={handleKirimTagihanKeCustomer}
                                     onEditOrder={openEditOrderModal}
                                     onOpenManualOrder={() => setIsManualModalOpen(true)}
+                                    groupAssignments={groupAssignments}
+                                    groupAssignmentLoading={groupAssignmentLoading}
+                                    onLoadGroupAssignments={loadGroupAssignments}
+                                    onRemoveGroupAssignment={removeGroupAssignment}
                                 />
                             )}
                             {/* TAB RIWAYAT ADMIN */}
@@ -2459,6 +2598,11 @@ export default function App() {
                                         onCompleteOrder={handleCompleteOrder}
                                         onGiveUp={submitTidakBisaLanjut}
                                         onContinueAfterIssue={handleLanjutProsesKendala}
+                                        courierGroupAssignmentsLoading={courierGroupAssignmentsLoading}
+                                        submittingGroupBillId={submittingGroupBillId}
+                                        updatingGroupFeeId={updatingGroupFeeId}
+                                        onUpdateGroupAssignmentFee={updateCourierGroupAssignmentFee}
+                                        onSubmitGroupBill={submitCourierGroupBill}
                                     />
                                 )}
 

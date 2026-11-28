@@ -1,6 +1,7 @@
 import ServiceBadge from "../../components/ui/ServiceBadge";
 import { formatDateTime, parseJastipItemsObjects, parseJastipNote, parseKirimDetails, parseOjekDetails, parseTitipanObjects } from "../../utils/helpers";
 import { AlertTriangle, CheckCircle2, FileText, Image as ImageIcon, MapPin, MessageCircle, Package, Pencil, Receipt, ShoppingBag, UserRound } from "lucide-react";
+import CourierGroupAssignmentPanel from "./CourierGroupAssignmentPanel";
 
 // [LEVEL 4 #16] Tab Tugas Aktif Kurir diekstrak dari App.jsx.
 // Seluruh state global, realtime Supabase, dan handler bisnis tetap di App.jsx.
@@ -24,7 +25,12 @@ export default function CourierTugasAktifTab({
     onSendBillToAdmin,
     onCompleteOrder,
     onGiveUp,
-    onContinueAfterIssue
+    onContinueAfterIssue,
+    courierGroupAssignmentsLoading,
+    submittingGroupBillId,
+    updatingGroupFeeId,
+    onUpdateGroupAssignmentFee,
+    onSubmitGroupBill
 }) {
     const isAdminEditedFee = (task) => task.bill_details?.includes('[ADMIN_ONGKIR_EDITED]');
 
@@ -104,6 +110,7 @@ export default function CourierTugasAktifTab({
                                                         </div>
                                                     )}
                                                     <div className="mb-2"><ServiceBadge type={task.tipe_layanan} /></div>
+                                                    {task.is_group_order && <CourierGroupAssignmentPanel assignment={task} loading={courierGroupAssignmentsLoading} submittingBill={submittingGroupBillId === task.assignment_id} updatingFee={updatingGroupFeeId === task.assignment_id} onUpdateFee={onUpdateGroupAssignmentFee} onSubmitBill={onSubmitGroupBill} />}
                                                     <p className="font-bold text-gray-900 text-sm mb-2">{task.customer_name || task.customer_wa.split('-')[0]}</p>
                                                     <div className="bg-gray-50 p-2 rounded-lg border border-gray-100 mb-3 text-xs flex items-start gap-1.5 shadow-inner">
                                                         <img src="/location-icon.webp" alt="Location" className="w-4 h-4 object-contain shrink-0 mt-0.5" />
