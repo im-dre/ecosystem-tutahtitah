@@ -512,6 +512,44 @@ export type Database = {
           },
         ]
       }
+      order_assignments: {
+        Row: {
+          id: string
+          order_id: number
+          courier_id: string
+          delivery_fee: number
+          status: 'assigned' | 'bill_submitted' | 'completed' | 'cancelled' | 'removed'
+          bill_subtotal: number
+          bill_details: string | null
+          bill_submitted_at: string | null
+          removed_at: string | null
+          removed_reason: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          order_id: number
+          courier_id: string
+          delivery_fee?: number
+          status?: 'assigned' | 'bill_submitted' | 'completed' | 'cancelled' | 'removed'
+          bill_subtotal?: number
+          bill_details?: string | null
+          bill_submitted_at?: string | null
+          removed_at?: string | null
+          removed_reason?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['order_assignments']['Insert']>
+        Relationships: []
+      }
+      business_payment_profiles: {
+        Row: { id: string; provider: string; account_number: string; account_holder_name: string; is_active: boolean; created_by: string | null; updated_by: string | null; created_at: string; updated_at: string }
+        Insert: { id?: string; provider: string; account_number: string; account_holder_name: string; is_active?: boolean; created_by?: string | null; updated_by?: string | null; created_at?: string; updated_at?: string }
+        Update: Partial<Database['public']['Tables']['business_payment_profiles']['Insert']>
+        Relationships: []
+      }
       orders: {
         Row: {
           assigned_courier_id: string | null
@@ -538,6 +576,9 @@ export type Database = {
           tipe_layanan: string | null
           total_amount: number | null
           total_price: number | null
+          is_group_order: boolean
+          group_bill_ready: boolean
+          group_bill_sent_at: string | null
         }
         Insert: {
           assigned_courier_id?: string | null
@@ -564,6 +605,9 @@ export type Database = {
           tipe_layanan?: string | null
           total_amount?: number | null
           total_price?: number | null
+          is_group_order?: boolean
+          group_bill_ready?: boolean
+          group_bill_sent_at?: string | null
         }
         Update: {
           assigned_courier_id?: string | null
@@ -590,6 +634,9 @@ export type Database = {
           tipe_layanan?: string | null
           total_amount?: number | null
           total_price?: number | null
+          is_group_order?: boolean
+          group_bill_ready?: boolean
+          group_bill_sent_at?: string | null
         }
         Relationships: [
           {

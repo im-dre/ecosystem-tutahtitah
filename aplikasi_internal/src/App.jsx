@@ -57,6 +57,7 @@ import WeeklyPayrollSettlement from "./modules/attendance/admin/WeeklyPayrollSet
 import LeaveApprovalManager from "./modules/attendance/admin/LeaveApprovalManager";
 import AttendanceSettingsPanel from "./modules/attendance/admin/AttendanceSettingsPanel";
 import AdminMasterAttendanceTab from "./pages/admin/AdminMasterAttendanceTab";
+import BusinessPaymentSettings from "./pages/admin/BusinessPaymentSettings";
 import CourierAttendanceTab from "./modules/attendance/courier/CourierAttendanceTab";
 
 const NOTIF_SOUND_URL = import.meta.env.VITE_NOTIF_SOUND_URL || "https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3";
@@ -2195,6 +2196,7 @@ export default function App() {
                                     <div className="flex gap-2 overflow-x-auto whitespace-nowrap hide-scrollbar border-b border-slate-200 pb-2">
                                         <button onClick={() => setAdminTimSubTab('members')} className={`rounded-xl px-4 py-2 text-xs font-bold ${adminTimSubTab === 'members' ? 'bg-blue-800 text-white' : 'bg-white text-blue-800 border border-blue-100'}`}> Anggota Tim</button>
                                         {user.is_super_admin === true && [['daily', ' Absensi'], ['master-attendance', ' Data Master Attendance'], ['weekly', ' Gaji Mingguan'], ['leave', ' Izin & Cuti'], ['settings', ' Aturan & Shift']].map(([key, label]) => <button key={key} onClick={() => setAdminTimSubTab(key)} className={`rounded-xl px-4 py-2 text-xs font-bold ${adminTimSubTab === key ? 'bg-blue-800 text-white' : 'bg-white text-blue-800 border border-blue-100'}`}>{label}</button>)}
+                                        <button onClick={() => setAdminTimSubTab('payment-settings')} className={`rounded-xl px-4 py-2 text-xs font-bold ${adminTimSubTab === 'payment-settings' ? 'bg-blue-800 text-white' : 'bg-white text-blue-800 border border-blue-100'}`}>Setting Pembayaran</button>
                                     </div>
                                     {adminTimSubTab === 'members' && <AdminTimTab
                                         allEmployees={allEmployees}
@@ -2211,6 +2213,7 @@ export default function App() {
                                     {adminTimSubTab === 'weekly' && user.is_super_admin === true && <WeeklyPayrollSettlement currentUser={user} />}
                                     {adminTimSubTab === 'leave' && user.is_super_admin === true && <LeaveApprovalManager currentUser={user} />}
                                     {adminTimSubTab === 'settings' && user.is_super_admin === true && <AttendanceSettingsPanel currentUser={user} />}
+                                    {adminTimSubTab === 'payment-settings' && <BusinessPaymentSettings supabase={supabase} isSuperAdmin={user.is_super_admin === true} />}
                                 </div>
                             )}
 
