@@ -1727,13 +1727,35 @@ export default function App() {
         }
     };
 
-    const submitManualOrder = async (payloadText) => {
+    const submitManualOrder = async (payloadText, groupCourierIds = []) => {
         const finalOrderText = typeof payloadText === 'string' ? payloadText : manualForm.text;
         if (!manualForm.name || !manualForm.wa || !finalOrderText) return showNotif("Nama, WA dan Pesanan wajib diisi!", "error");
         const normalizedPhone = normalizeCustomerPhone(manualForm.wa);
         if (normalizedPhone.length < 8) return showNotif("Nomor WhatsApp tidak valid", "error");
+        const isGroupOrder = groupCourierIds.length > 0;
+        if (isGroupOrder && groupCourierIds.length < 2) return showNotif("Group order wajib memilih minimal dua kurir.", "error");
+        if (isGroupOrder && manualImages.length > 0) return showNotif("Foto belum didukung untuk group order. Hapus foto dulu sebelum menyimpan.", "error");
         setIsUploadingManual(true);
         try {
+            if (isGroupOrder) {
+                const { error } = await supabase.rpc('admin_create_group_manual_order', {
+                    p_customer_name: manualForm.name.trim(),
+                    p_customer_wa: normalizedPhone,
+                    p_customer_address: manualForm.address.trim(),
+                    p_raw_order_text: finalOrderText,
+                    p_tipe_layanan: manualForm.type,
+                    p_subtotal_items: 0,
+                    p_delivery_fee: parseFloat(manualForm.fee || 0),
+                    p_courier_ids: groupCourierIds,
+                    p_items: null,
+                });
+                if (error) throw error;
+
+                setIsManualModalOpen(false); setManualForm({ name: '', wa: '', address: '', text: '', type: 'Belanja', fee: '', courier: '', customerId: null }); setManualImages([]);
+                showNotif("Group order berhasil dibuat dan dibagi ke kurir!", "success");
+                return;
+            }
+
             let uploadedImageUrls = [];
 
             // Loop upload semua gambar yang dipilih

@@ -28,6 +28,8 @@ const ManualOrderModal = ({
   const [showCustSuggestions, setShowCustSuggestions] = useState(false);
   const [isSearchingCustomers, setIsSearchingCustomers] = useState(false);
   const [customerSearchError, setCustomerSearchError] = useState('');
+  const [isGroupOrder, setIsGroupOrder] = useState(false);
+  const [groupCourierIds, setGroupCourierIds] = useState([]);
   
 
   // Hybrid Mode
@@ -62,6 +64,8 @@ const ManualOrderModal = ({
       setBelanjaItems([""]); setBelanjaNote(""); setBebasText("");
       setOjekJemput(""); setOjekTujuan(""); setOjekNote(""); setOjekTitipan(""); setShowOjekTitipan(false);
       setKirimBarang(""); setKirimAmbil(""); setKirimTujuan(""); setKirimPenerima(""); setKirimNote(""); setKirimTitipan(""); setShowKirimTitipan(false);
+      setIsGroupOrder(false);
+      setGroupCourierIds([]);
     }
   }, [isOpen, onOpen, setManualForm]);
 
@@ -113,7 +117,20 @@ const ManualOrderModal = ({
       }
     }
 
-    onSubmit(payloadText);
+    if (isGroupOrder && groupCourierIds.length < 2) {
+      toast.error("Pilih minimal dua kurir untuk group order!");
+      return;
+    }
+
+    onSubmit(payloadText, isGroupOrder ? groupCourierIds : []);
+  };
+
+  const activeCouriers = couriersList.filter((courier) => !(courier.pin && courier.pin.startsWith("BANNED_")) && courier.is_online === true);
+
+  const toggleGroupCourier = (courierId) => {
+    setGroupCourierIds((previous) => previous.includes(courierId)
+      ? previous.filter((id) => id !== courierId)
+      : [...previous, courierId]);
   };
 
   return (
@@ -412,9 +429,24 @@ const ManualOrderModal = ({
           </div>
 
           {/* ONGKIR & KURIR */}
-          <div className="flex gap-2 pt-2 border-t border-gray-100 mt-2">
+          <div className="pt-2 border-t border-gray-100 mt-2 space-y-3">
+            <label className="flex items-center gap-2 rounded-lg border border-indigo-100 bg-indigo-50 px-3 py-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={isGroupOrder}
+                onChange={(event) => {
+                  setIsGroupOrder(event.target.checked);
+                  if (event.target.checked) setManualForm({ ...manualForm, courier: "" });
+                  else setGroupCourierIds([]);
+                }}
+                className="h-4 w-4 accent-[#004aad]"
+              />
+              <span className="text-xs font-bold text-indigo-900">Buat sebagai group order</span>
+              <span className="text-[9px] text-indigo-600">(minimal 2 kurir)</span>
+            </label>
+            <div className="flex gap-2">
             <div className="flex-1">
-              <label className="text-[10px] font-bold text-gray-600 uppercase mb-1 block">Ongkir (Opsional)</label>
+              <label className="text-[10px] font-bold text-gray-600 uppercase mb-1 block">Ongkir {isGroupOrder ? "Total Group" : "(Opsional)"}</label>
               <input
                 type="number"
                 placeholder="Rp"
@@ -423,7 +455,7 @@ const ManualOrderModal = ({
                 onChange={(e) => setManualForm({ ...manualForm, fee: e.target.value })}
               />
             </div>
-            <div className="flex-[1.5]">
+            {!isGroupOrder && <div className="flex-[1.5]">
               <label className="text-[10px] font-bold text-gray-600 uppercase mb-1 block">
                 Tugaskan Kurir (Langsung)
               </label>
@@ -435,6 +467,30 @@ const ManualOrderModal = ({
                 activeCourierCounts={activeCourierCounts}
               />
             </div>
+            }
+            </div>
+            {isGroupOrder && (
+              <div className="rounded-lg border border-indigo-100 bg-indigo-50/50 p-3">
+                <p className="text-[10px] font-bold uppercase text-indigo-800 mb-2">Pilih Kurir Group ({groupCourierIds.length} dipilih)</p>
+                {activeCouriers.length === 0 ? (
+                  <p className="text-xs text-gray-500">Tidak ada kurir aktif yang tersedia.</p>
+                ) : (
+                  <div className="space-y-1.5 max-h-36 overflow-y-auto">
+                    {activeCouriers.map((courier) => {
+                      const isSelected = groupCourierIds.includes(courier.id);
+                      return <label key={courier.id} className="flex items-center justify-between gap-2 rounded-md bg-white px-2.5 py-2 text-xs cursor-pointer border border-transparent hover:border-indigo-200">
+                        <span className="flex items-center gap-2 min-w-0">
+                          <input type="checkbox" checked={isSelected} onChange={() => toggleGroupCourier(courier.id)} className="h-3.5 w-3.5 accent-[#004aad]" />
+                          <span className="truncate font-bold text-gray-700">{courier.full_name}</span>
+                        </span>
+                        {(activeCourierCounts[courier.id] || 0) > 0 && <span className="text-[9px] text-emerald-700">{activeCourierCounts[courier.id]} aktif</span>}
+                      </label>;
+                    })}
+                  </div>
+                )}
+                <p className="mt-2 text-[9px] text-indigo-700">Ongkir total akan dibagi otomatis oleh sistem ke setiap kurir.</p>
+              </div>
+            )}
           </div>
 
           <button
