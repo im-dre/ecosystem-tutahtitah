@@ -1,9 +1,13 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import { toast } from 'react-hot-toast';
+import {
+  MESSAGE_COLUMNS,
+  normalizeChatMessage,
+  normalizeChatMessages,
+} from '../utils/chat_core/chatNormalizer';
 
 const MESSAGE_PAGE_SIZE = 50;
-const MESSAGE_COLUMNS = 'id, chat_id, sender_id, sender_type, content, metadata, is_read, created_at, is_deleted_by_participant';
 const sortChatsByLastMessage = (items) => [...items].sort(
   (a, b) => new Date(b.lastTime || 0).getTime() - new Date(a.lastTime || 0).getTime(),
 );
@@ -28,7 +32,7 @@ const withSignedAttachmentUrls = async (items) => Promise.all(items.map(async (m
     const { data, error } = await supabase.storage.from('chat-images').createSignedUrl(metadata.path, 3600);
     if (error) throw error;
 
-    return { ...message, metadata: JSON.stringify({ ...metadata, url: data.signedUrl }) };
+    return { ...message, metadata: { ...metadata, url: data.signedUrl } };
   } catch (error) {
     console.error('Gagal membuat URL gambar chat:', error);
     return message;
@@ -36,6 +40,8 @@ const withSignedAttachmentUrls = async (items) => Promise.all(items.map(async (m
 }));
 
 export default function useLiveChat(currentUser) {
+  // Internal chat selalu memakai employees.id. auth_id hanya identitas Supabase.
+  const currentEmployeeId = currentUser?.employee_id || currentUser?.current_employee_id || currentUser?.id;
   const [chats, setChats] = useState([]);
   const [messages, setMessages] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -73,7 +79,7 @@ export default function useLiveChat(currentUser) {
   // FETCH CHATS
   // ==========================================
   const fetchChats = useCallback(async () => {
-    if (!currentUser?.id) return;
+    if (!currentEmployeeId) return;
     setLoadingChats(true);
     try {
       const { data, error } = await supabase.rpc('get_chat_summaries');
@@ -86,12 +92,12 @@ export default function useLiveChat(currentUser) {
     } finally {
       setLoadingChats(false);
     }
-  }, [currentUser?.id]);
+  }, [currentEmployeeId]);
 
   // Hanya dipakai saat event realtime merujuk ke room yang belum ada di memori.
   // RPC mengembalikan satu summary terotorisasi, bukan seluruh daftar chat.
   const fetchChatSummary = useCallback(async (chatId) => {
-    if (!currentUser?.id || pendingChatSummaryIdsRef.current.has(chatId)) return;
+    if (!currentEmployeeId || pendingChatSummaryIdsRef.current.has(chatId)) return;
 
     pendingChatSummaryIdsRef.current.add(chatId);
     try {
@@ -116,7 +122,7 @@ export default function useLiveChat(currentUser) {
     } finally {
       pendingChatSummaryIdsRef.current.delete(chatId);
     }
-  }, [currentUser?.id]);
+  }, [currentEmployeeId]);
 
   const fetchCCTVChats = useCallback(async ({ append = false, signal } = {}) => {
     if (currentUser?.role !== 'admin') return;
@@ -184,7 +190,7 @@ export default function useLiveChat(currentUser) {
         .order('created_at', { ascending: false })
         .range(0, MESSAGE_PAGE_SIZE - 1);
       if (error) throw error;
-      const page = await withSignedAttachmentUrls(data || []);
+      const page = normalizeChatMessages(await withSignedAttachmentUrls(data || []));
       setMessages(page.reverse());
       messageOffsetRef.current = page.length;
       setHasMoreMessages(page.length === MESSAGE_PAGE_SIZE);
@@ -209,8 +215,8 @@ export default function useLiveChat(currentUser) {
         .order('created_at', { ascending: false })
         .range(from, from + MESSAGE_PAGE_SIZE - 1);
       if (error) throw error;
-      const page = await withSignedAttachmentUrls(data || []);
-      setMessages((previous) => [...page.reverse(), ...previous]);
+      const page = normalizeChatMessages(await withSignedAttachmentUrls(data || []));
+      setMessages((previous) => normalizeChatMessages([...page.reverse(), ...previous]));
       messageOffsetRef.current += page.length;
       setHasMoreMessages(page.length === MESSAGE_PAGE_SIZE);
     } catch (err) {
@@ -350,25 +356,23 @@ export default function useLiveChat(currentUser) {
   // user. Listener ini sengaja tanpa filter chat_id agar badge/list tetap realtime
   // ketika user sedang tidak membuka room tersebut.
   useEffect(() => {
-    if (!currentUser?.id) return;
+    if (!currentEmployeeId) return;
 
-    const channel = supabase.channel(`livechat_inbox_${currentUser.id}`)
+    const channel = supabase.channel(`livechat_inbox_${currentEmployeeId}`)
       .on('postgres_changes', {
         event: 'INSERT', schema: 'public', table: 'messages',
       }, (payload) => {
-        const newMsg = payload.new;
+        const newMsg = normalizeChatMessage(payload.new);
         if (!newMsg) return;
 
-        const isFromMe = newMsg.sender_id === currentUser.id;
+        const isFromMe = newMsg.sender_id === currentEmployeeId;
         const isActiveChat = activeChatIdRef.current === newMsg.chat_id;
         const shouldIncrementUnread = !isFromMe && !isActiveChat;
         const chatExists = chatsRef.current.some((chat) => chat.id === newMsg.chat_id);
 
         if (isActiveChat) {
           void withSignedAttachmentUrls([newMsg]).then(([messageWithSignedUrl]) => {
-            setMessages((previous) => previous.some((message) => message.id === messageWithSignedUrl.id)
-              ? previous
-              : [...previous, messageWithSignedUrl]);
+            setMessages((previous) => normalizeChatMessages([...previous, messageWithSignedUrl]));
           });
         }
 
@@ -398,7 +402,7 @@ export default function useLiveChat(currentUser) {
             .from('messages')
             .update({ is_read: true })
             .eq('chat_id', newMsg.chat_id)
-            .neq('sender_id', currentUser.id)
+            .neq('sender_id', currentEmployeeId)
             .eq('is_read', false)
             .then(({ error }) => {
               if (error) console.error('Gagal menandai pesan sebagai dibaca:', error);
@@ -410,30 +414,30 @@ export default function useLiveChat(currentUser) {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [currentUser?.id, fetchChatSummary]);
+  }, [currentEmployeeId, fetchChatSummary]);
 
   // INSERT ditangani Global Inbox. Channel room ini hanya menjaga UPDATE
   // (read status / soft delete) pada histori room yang sedang terbuka.
   useEffect(() => {
-    if (!currentUser?.id || !activeChatId) return;
+    if (!currentEmployeeId || !activeChatId) return;
 
     const channel = supabase.channel(`livechat_active_updates_${activeChatId}`)
       .on('postgres_changes', {
         event: 'UPDATE', schema: 'public', table: 'messages', filter: `chat_id=eq.${activeChatId}`,
       }, (payload) => {
-        const newMsg = payload.new;
+        const newMsg = normalizeChatMessage(payload.new);
         if (!newMsg) return;
 
         setMessages((previous) => newMsg.is_deleted_by_participant
           ? previous.filter((message) => message.id !== newMsg.id)
-          : previous.map((message) => message.id === newMsg.id ? newMsg : message));
+          : normalizeChatMessages(previous.map((message) => message.id === newMsg.id ? newMsg : message)));
       })
       .subscribe();
 
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [activeChatId, currentUser?.id]);
+  }, [activeChatId, currentEmployeeId]);
 
 
   // ==========================================
@@ -446,7 +450,7 @@ export default function useLiveChat(currentUser) {
         .from('messages')
         .update({ is_read: true })
         .eq('chat_id', chatId)
-        .neq('sender_id', currentUser.id)
+        .neq('sender_id', currentEmployeeId)
         .eq('is_read', false);
 
       // Optimistic update badge
@@ -464,17 +468,17 @@ export default function useLiveChat(currentUser) {
       if (tab === 'customer') {
         chatType = 'support';
         customerId = contact.auth_id;
-        participantId = currentUser.id;
-        initiatorId = currentUser.id;
+        participantId = currentEmployeeId;
+        initiatorId = currentEmployeeId;
       } else if (tab === 'courier' || tab === 'admin') {
         chatType = 'employee';
         participantId = contact.id;
-        initiatorId = currentUser.id;
+        initiatorId = currentEmployeeId;
         customerId = null;
       } else if (tab === 'merchant') {
         chatType = currentUser.role === 'admin' || currentUser.role === 'superadmin' ? 'admin_merchant' : 'courier_merchant';
         participantId = contact.id;
-        initiatorId = currentUser.id;
+        initiatorId = currentEmployeeId;
         customerId = null;
       }
 
@@ -482,7 +486,7 @@ export default function useLiveChat(currentUser) {
       if (chatType === 'employee' || chatType === 'admin_merchant' || chatType === 'courier_merchant') {
         existingQuery = supabase.from('chats').select('id')
           .eq('chat_type', chatType)
-          .or(`and(initiator_id.eq."${currentUser.id}",participant_id.eq."${contact.id}"),and(initiator_id.eq."${contact.id}",participant_id.eq."${currentUser.id}")`)
+          .or(`and(initiator_id.eq."${currentEmployeeId}",participant_id.eq."${contact.id}"),and(initiator_id.eq."${contact.id}",participant_id.eq."${currentEmployeeId}")`)
           .neq('is_deleted_by_participant', true);
       } else {
         existingQuery = supabase.from('chats').select('id')
@@ -523,7 +527,8 @@ export default function useLiveChat(currentUser) {
   const handleSendMessage = async (text, attachment) => {
     if (!activeChatId) return;
 
-    const senderId = currentUser.id;
+    const senderId = currentEmployeeId;
+    if (!senderId) return;
 
     const msg = {
       chat_id: activeChatId,
@@ -534,16 +539,16 @@ export default function useLiveChat(currentUser) {
     };
 
     if (attachment) {
-      msg.metadata = typeof attachment === 'string' ? attachment : JSON.stringify(attachment);
+      msg.metadata = typeof attachment === 'string' ? attachment : attachment;
     }
 
     // Optimistic UI update untuk messages
     const tempId = `temp-${Date.now()}`;
-    const tempMsg = {
+    const tempMsg = normalizeChatMessage({
         ...msg,
         id: tempId,
         created_at: new Date().toISOString()
-    };
+    });
 
     setMessages(prev => [...prev, tempMsg]);
 
@@ -567,7 +572,8 @@ export default function useLiveChat(currentUser) {
       if (error) throw error;
 
       // Update temp id to real id quietly
-      setMessages(prev => prev.map(m => m.id === tempId ? data : m));
+      const normalizedData = normalizeChatMessage(data);
+      setMessages(prev => normalizeChatMessages(prev.map(m => m.id === tempId ? normalizedData : m)));
     } catch (err) {
       console.error(err);
       toast.error('Gagal mengirim pesan');
