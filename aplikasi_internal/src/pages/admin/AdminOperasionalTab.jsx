@@ -1,7 +1,7 @@
 import ServiceBadge from "../../components/ui/ServiceBadge";
 import CustomCourierSelect from "../../components/ui/CustomCourierSelect";
 import { formatDateTime, getWaLink } from "../../utils/helpers";
-import { Inbox } from "lucide-react";
+import { Inbox, Plus } from "lucide-react";
 import GroupAssignmentPanel from "./GroupAssignmentPanel";
 
 const getAdminVisibleBillDetails = (billDetails) => billDetails
@@ -25,7 +25,7 @@ export default function AdminOperasionalTab({ adminOperasionalTab, setAdminOpera
         </div>
 
         {/* Layanan Custom Order Toggle */}
-        <div className="flex items-center gap-3 shrink-0 pl-1 sm:pl-3 sm:border-l border-gray-100">
+        <div className="flex items-center gap-4 shrink-0 pl-1 sm:pl-3 sm:border-l border-gray-100">
             <div className="flex flex-col">
                 <span className="text-[10px] font-bold text-gray-800">Custom Order</span>
                 <span className={`text-[9px] font-medium ${isCustomOrderOpen ? 'text-green-600' : 'text-red-500'}`}>{isCustomOrderOpen ? 'Buka' : 'Tutup'}</span>
@@ -36,6 +36,17 @@ export default function AdminOperasionalTab({ adminOperasionalTab, setAdminOpera
                 className={`relative shrink-0 w-11 h-6 rounded-full transition-all duration-300 shadow-inner focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed ${isCustomOrderOpen ? 'bg-green-500' : 'bg-gray-300'}`}
             >
                 <div className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-all duration-300 ${isCustomOrderOpen ? 'left-[22px]' : 'left-0.5'}`}></div>
+            </button>
+            <button
+                type="button"
+                onClick={onOpenManualOrder}
+                aria-label="Buka form input order manual"
+                className="group flex min-h-11 items-center gap-2 rounded-xl border border-blue-400/30 bg-gradient-to-br from-[#075fc4] to-[#004294] px-4 text-[10px] font-bold text-white shadow-[0_5px_14px_rgba(0,74,173,0.24)] transition-all duration-200 hover:-translate-y-0.5 hover:from-[#086bd9] hover:to-[#004aa8] hover:shadow-[0_7px_18px_rgba(0,74,173,0.3)] active:translate-y-0 active:shadow-[0_3px_8px_rgba(0,74,173,0.22)] focus:outline-none focus:ring-2 focus:ring-blue-200 focus:ring-offset-2"
+            >
+                <span className="flex h-5 w-5 items-center justify-center rounded-md bg-white/15 transition-colors group-hover:bg-white/25">
+                    <Plus className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
+                </span>
+                <span className="whitespace-nowrap">Input Order</span>
             </button>
         </div>
     </div>
@@ -316,13 +327,6 @@ export default function AdminOperasionalTab({ adminOperasionalTab, setAdminOpera
     </div>
     )}
 
-    {/* FAB INPUT MANUAL */}
-    <button 
-        onClick={onOpenManualOrder}
-        className="fixed bottom-24 right-4 md:right-8 z-40 bg-[#004aad] hover:bg-[#003b8a] text-white w-14 h-14 rounded-full shadow-[0_4px_15px_rgba(0,74,173,0.4)] flex items-center justify-center transition-transform hover:scale-105 active:scale-95"
-    >
-        <span className="text-3xl font-light mb-1">+</span>
-    </button>
 </div>
   );
 }

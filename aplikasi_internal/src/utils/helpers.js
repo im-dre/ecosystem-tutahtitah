@@ -94,6 +94,38 @@ export const getWaLink = (waString) => {
   return `https://wa.me/${cleanNum}`;
 };
 
+export const normalizeCustomerPhone = (value) => {
+  const digits = String(value || "").replace(/\D/g, "");
+  if (digits.startsWith("62")) return digits;
+  if (digits.startsWith("0")) return `62${digits.slice(1)}`;
+  return digits;
+};
+
+export const getCustomerPhoneSearchCandidates = (value) => {
+  const rawValue = String(value || "").trim();
+  const digits = rawValue.replace(/\D/g, "");
+  const normalized = normalizeCustomerPhone(rawValue);
+  const candidates = new Set();
+
+  [rawValue, digits, normalized].forEach((candidate) => {
+    if (candidate.length >= 2) candidates.add(candidate);
+  });
+
+  if (normalized.startsWith("62")) {
+    candidates.add(`0${normalized.slice(2)}`);
+  }
+
+  return [...candidates];
+};
+
+export const customerPhoneMatches = (customerPhone, searchValue) => {
+  const normalizedCustomerPhone = normalizeCustomerPhone(customerPhone);
+  const normalizedSearch = normalizeCustomerPhone(searchValue);
+
+  if (!normalizedCustomerPhone || !normalizedSearch) return false;
+  return normalizedCustomerPhone.includes(normalizedSearch);
+};
+
 // --- PARSERS JASTIP ---
 export const parseJastipItems = (rawText) => {
   if (!rawText) return [];

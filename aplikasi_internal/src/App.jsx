@@ -9,7 +9,8 @@ import {
     getDurationMins, formatDurLabel,
     isWithinPeriod,
     parseJastipItemsObjects,
-    parseOjekDetails, parseKirimDetails, parseTitipanObjects
+    parseOjekDetails, parseKirimDetails, parseTitipanObjects,
+    getCustomerPhoneSearchCandidates, normalizeCustomerPhone
 } from "./utils/helpers";
 //  [LEVEL 2 #6] Generator struk canvas dipindahkan ke utils
 import { generateReceiptBlob } from "./utils/receiptGenerator";
@@ -1024,13 +1025,7 @@ export default function App() {
             .limit(20);
 
         if (safeSearch.length >= 2) {
-            const digits = safeSearch.replace(/\D/g, '');
-            const candidates = new Set([safeSearch]);
-            if (digits) {
-                candidates.add(digits);
-                if (digits.startsWith('0')) candidates.add(`62${digits.slice(1)}`);
-                if (digits.startsWith('62')) candidates.add(`0${digits.slice(2)}`);
-            }
+            const candidates = getCustomerPhoneSearchCandidates(safeSearch);
             const filters = [`name.ilike.%${safeSearch}%`];
             candidates.forEach((candidate) => {
                 if (candidate.length >= 2) filters.push(`phone.ilike.%${candidate}%`);
@@ -1053,13 +1048,6 @@ export default function App() {
         setCouriersList(data || []);
         await fetchCustomers(searchTerm);
     }, [fetchCustomers]);
-
-    const normalizeCustomerPhone = (value) => {
-        const digits = String(value || '').replace(/\D/g, '');
-        if (digits.startsWith('62')) return digits;
-        if (digits.startsWith('0')) return `62${digits.slice(1)}`;
-        return digits;
-    };
 
     const openEditCustomer = () => {
         const customer = customersList.find((item) => item.id === manualForm.customerId);

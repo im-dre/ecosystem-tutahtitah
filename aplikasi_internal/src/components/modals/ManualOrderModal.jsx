@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import CustomCourierSelect from "../ui/CustomCourierSelect";
 import toast from 'react-hot-toast';
+import { customerPhoneMatches } from "../../utils/helpers";
 
 /**
  * ManualOrderModal
@@ -28,6 +29,7 @@ const ManualOrderModal = ({
   const [showCustSuggestions, setShowCustSuggestions] = useState(false);
   const [isSearchingCustomers, setIsSearchingCustomers] = useState(false);
   const [customerSearchError, setCustomerSearchError] = useState('');
+  const [customerSearchInput, setCustomerSearchInput] = useState('');
   const [isGroupOrder, setIsGroupOrder] = useState(false);
   const [groupCourierIds, setGroupCourierIds] = useState([]);
   
@@ -66,12 +68,13 @@ const ManualOrderModal = ({
       setKirimBarang(""); setKirimAmbil(""); setKirimTujuan(""); setKirimPenerima(""); setKirimNote(""); setKirimTitipan(""); setShowKirimTitipan(false);
       setIsGroupOrder(false);
       setGroupCourierIds([]);
+      setCustomerSearchInput('');
     }
   }, [isOpen, onOpen, setManualForm]);
 
   useEffect(() => {
     if (!isOpen || !onSearchCustomers) return undefined;
-    const searchTerm = String(manualForm.name || '').trim();
+    const searchTerm = String(customerSearchInput || '').trim();
     if (searchTerm.length < 2) return undefined;
     const timer = window.setTimeout(async () => {
       setIsSearchingCustomers(true);
@@ -81,7 +84,7 @@ const ManualOrderModal = ({
       finally { setIsSearchingCustomers(false); }
     }, 300);
     return () => window.clearTimeout(timer);
-  }, [isOpen, manualForm.name, onSearchCustomers]);
+  }, [isOpen, customerSearchInput, onSearchCustomers]);
 
   // Auto-compiler dihilangkan, kompilasi dipindah ke saat submit (UX Refinement)
 
@@ -135,26 +138,25 @@ const ManualOrderModal = ({
 
   return (
     <div className="fixed inset-0 bg-black/60 z-50 flex items-end justify-center sm:items-center sm:p-4 backdrop-blur-sm transition-opacity">
-      <div className="bg-white w-full sm:max-w-md shadow-[0_-10px_40px_rgba(0,0,0,0.2)] overflow-hidden flex flex-col rounded-t-3xl sm:rounded-2xl transition-transform transform translate-y-0 max-h-[90vh]">
+      <div className="bg-white w-full h-full sm:h-auto sm:max-w-3xl overflow-hidden flex flex-col sm:rounded-2xl transition-transform transform translate-y-0 sm:max-h-[92vh]">
 
         <div className="bg-gray-900 p-4 flex justify-between items-center shrink-0">
-          <h3 className="font-bold text-white text-sm">➕ Input Order Manual</h3>
-          <button onClick={handleClose} className="text-white font-bold text-xl">
+          <h3 className="font-medium text-white text-sm">➕ Input Order Manual</h3>
+          <button type="button" onClick={handleClose} className="flex h-9 w-9 items-center justify-center rounded-lg text-xl font-medium text-white transition hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white/60">
             &times;
           </button>
         </div>
         
-        <div className="py-5 px-3 sm:px-5 space-y-4 overflow-y-auto w-full">
+        <div className="flex-1 py-5 px-3 sm:px-6 space-y-4 overflow-y-auto w-full">
           
           {/* JENIS LAYANAN (DIPINDAH KE ATAS) */}
-          <div className="bg-yellow-50 border border-blue-200 p-3 rounded-xl flex gap-2 items-end shadow-sm relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-16 h-16 bg-[#004aad] opacity-5 rounded-bl-full pointer-events-none" />
-            <div className="flex-1 relative z-10">
-              <label className="text-[10px] font-bold text-[#004aad] uppercase mb-1 flex items-center gap-1">
+          <div className="bg-gray-50 border border-gray-200 p-3 rounded-xl flex gap-2 items-end">
+            <div className="flex-1">
+              <label className="text-[10px] font-medium text-[#004aad] uppercase mb-1 flex items-center gap-1">
                 📌 Tentukan Layanan Dulu!
               </label>
               <select
-                className="w-full p-2.5 bg-white border border-blue-300 rounded-lg text-xs font-bold text-[#004aad] outline-none focus:border-[#004aad] focus:ring-1 focus:ring-[#004aad] shadow-inner"
+                className="w-full p-2.5 bg-white border border-gray-300 rounded-lg text-xs font-medium text-gray-700 outline-none transition focus:border-[#004aad] focus:ring-2 focus:ring-blue-100"
                 value={manualForm.type}
                 onChange={(e) => handleTypeChange(e.target.value)}
               >
@@ -167,33 +169,34 @@ const ManualOrderModal = ({
           </div>
 
           {/* NAMA & WA */}
-          <div className="flex gap-2">
-            <div className="relative flex-[1.2]">
-              <label className="text-[10px] font-bold text-gray-600 uppercase mb-1 flex justify-between">
-                <span>Nama Customer</span>
-                <span className="text-blue-500 text-[9px] font-normal italic">*Pilih / Ketik</span>
+          <div className="flex flex-col gap-3 sm:flex-row sm:gap-2">
+            <div className="relative w-full sm:flex-[1.2]">
+              <label className="text-[10px] font-medium text-gray-600 uppercase mb-1 flex justify-between">
+                <span>Nama / Cari Customer</span>
+                <span className="text-blue-500 text-[9px] font-normal italic">*Nama atau No. WA</span>
               </label>
               <input
                 type="text"
-                placeholder="Contoh: Budi"
-                className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg text-xs outline-none focus:border-[#004aad]"
+                placeholder="Nama atau nomor WA"
+                className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg text-xs outline-none transition focus:border-[#004aad] focus:ring-2 focus:ring-blue-100"
                 value={manualForm.name}
                 onChange={(e) => {
                   setManualForm({ ...manualForm, name: e.target.value, customerId: null });
+                  setCustomerSearchInput(e.target.value);
                   setShowCustSuggestions(true);
                 }}
                 onFocus={() => setShowCustSuggestions(true)}
                 onBlur={() => setTimeout(() => setShowCustSuggestions(false), 200)}
               />
-              {showCustSuggestions && manualForm.name && (
+              {showCustSuggestions && customerSearchInput && (
                 <div className="absolute z-10 w-full bg-white border border-gray-200 rounded-lg shadow-xl max-h-40 overflow-y-auto mt-1">
                   {isSearchingCustomers && <p className="p-3 text-xs text-gray-500">Mencari customer...</p>}
                   {customerSearchError && <p className="p-3 text-xs text-red-600">{customerSearchError}</p>}
                   {customersList
                     .filter(
                       (c) =>
-                        (c.name || "").toLowerCase().includes((manualForm.name || "").toLowerCase()) ||
-                        (c.phone || "").includes(manualForm.name || "")
+                        (c.name || "").toLowerCase().includes((customerSearchInput || "").toLowerCase()) ||
+                        customerPhoneMatches(c.phone, customerSearchInput)
                     )
                     .map((c) => (
                       <div
@@ -207,11 +210,15 @@ const ManualOrderModal = ({
                             address: c.address || "",
                             customerId: c.id,
                           });
+                          setCustomerSearchInput(c.name || c.phone || "");
                           setShowCustSuggestions(false);
                         }}
                       >
                         <span className="font-bold text-gray-800">{c.name}</span>
                         <span className="text-blue-600 font-medium">{c.phone}</span>
+                        {c.address && (
+                          <span className="mt-0.5 truncate text-[10px] text-gray-500">{c.address}</span>
+                        )}
                       </div>
                     ))}
                   {!isSearchingCustomers && !customerSearchError && customersList.length === 0 && (
@@ -220,21 +227,25 @@ const ManualOrderModal = ({
                 </div>
               )}
             </div>
-            <div className="flex-[0.8]">
-              <label className="text-[10px] font-bold text-gray-600 uppercase mb-1 block">No. WA</label>
+            <div className="w-full sm:flex-[0.8]">
+              <label className="text-[10px] font-medium text-gray-600 uppercase mb-1 block">No. WA</label>
               <input
                 type="text"
                 placeholder="08..."
-                className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg text-xs outline-none focus:border-[#004aad]"
+                className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg text-xs outline-none transition focus:border-[#004aad] focus:ring-2 focus:ring-blue-100"
                 value={manualForm.wa}
-                onChange={(e) => setManualForm({ ...manualForm, wa: e.target.value, customerId: null })}
+                onChange={(e) => {
+                  setManualForm({ ...manualForm, wa: e.target.value, customerId: null });
+                  setCustomerSearchInput(e.target.value);
+                  setShowCustSuggestions(true);
+                }}
               />
             </div>
           </div>
           {manualForm.customerId && (
-            <div className="-mt-2 flex items-center justify-between rounded-lg border border-blue-100 bg-blue-50 px-3 py-2">
-              <span className="text-[10px] font-bold text-blue-700">✓ Customer tersimpan di master</span>
-              <button type="button" onClick={() => onEditCustomer?.()} className="text-[10px] font-bold text-[#004aad] underline">
+            <div className="-mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2">
+              <span className="text-[10px] font-medium text-blue-700">✓ Customer tersimpan di master</span>
+              <button type="button" onClick={() => onEditCustomer?.()} className="text-[10px] font-medium text-[#004aad] underline">
                 Edit data customer
               </button>
             </div>
@@ -243,20 +254,20 @@ const ManualOrderModal = ({
           {/* DYNAMIC ADDRESS */}
           {manualForm.type === "Belanja" || !manualForm.type ? (
             <div>
-              <label className="text-[10px] font-bold text-gray-600 uppercase mb-1 block">
+              <label className="text-[10px] font-medium text-gray-600 uppercase mb-1 block">
                 Alamat Pengantaran
               </label>
               <input
                 type="text"
                 placeholder="Alamat lengkap..."
-                className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg text-xs outline-none focus:border-[#004aad]"
+                className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg text-xs outline-none transition focus:border-[#004aad] focus:ring-2 focus:ring-blue-100"
                 value={manualForm.address}
                 onChange={(e) => setManualForm({ ...manualForm, address: e.target.value })}
               />
             </div>
           ) : (
              <div>
-              <label className="text-[10px] font-bold text-gray-600 uppercase mb-1 block">
+                <label className="text-[10px] font-medium text-gray-600 uppercase mb-1 block">
                 Alamat Customer (Opsional)
               </label>
               <input
@@ -272,19 +283,19 @@ const ManualOrderModal = ({
           {/* HYBRID FORM: DETAIL PESANAN */}
           <div className="bg-gray-50 border border-gray-200 p-3 rounded-lg mt-2">
             <div className="flex justify-between items-center mb-3">
-              <label className="text-[10px] font-bold text-gray-600 uppercase">
+              <label className="text-[10px] font-medium text-gray-600 uppercase">
                 Detail Pesanan
               </label>
               <div className="flex bg-white rounded-lg border border-gray-200 p-0.5 overflow-hidden">
                 <button 
                   onClick={() => setHybridMode("cepat")}
-                  className={`text-[9px] font-bold px-3 py-1 rounded-md transition ${hybridMode === 'cepat' ? 'bg-[#004aad] text-white shadow' : 'text-gray-500 hover:bg-gray-100'}`}
+                    className={`min-h-8 text-[9px] font-medium px-3 py-1 rounded-md transition focus:outline-none focus:ring-2 focus:ring-blue-100 ${hybridMode === 'cepat' ? 'bg-[#004aad] text-white' : 'text-gray-500 hover:bg-gray-100'}`}
                 >
                   ⚡ Form Cepat
                 </button>
                 <button 
                   onClick={() => setHybridMode("bebas")}
-                  className={`text-[9px] font-bold px-3 py-1 rounded-md transition ${hybridMode === 'bebas' ? 'bg-[#004aad] text-white shadow' : 'text-gray-500 hover:bg-gray-100'}`}
+                    className={`min-h-8 text-[9px] font-medium px-3 py-1 rounded-md transition focus:outline-none focus:ring-2 focus:ring-blue-100 ${hybridMode === 'bebas' ? 'bg-[#004aad] text-white' : 'text-gray-500 hover:bg-gray-100'}`}
                 >
                   📝 Text Bebas
                 </button>
@@ -294,7 +305,7 @@ const ManualOrderModal = ({
             {hybridMode === "bebas" ? (
               <textarea
                 rows="6"
-                className="w-full p-3 bg-white border border-gray-200 rounded-lg text-xs font-mono outline-none focus:border-[#004aad]"
+                className="w-full p-3 bg-white border border-gray-200 rounded-lg text-xs font-mono outline-none transition focus:border-[#004aad] focus:ring-2 focus:ring-blue-100"
                 value={bebasText}
                 onChange={(e) => setBebasText(e.target.value)}
                 placeholder="Ketik pesanan di sini secara bebas..."
@@ -302,7 +313,7 @@ const ManualOrderModal = ({
             ) : (
               <div className="space-y-2">
                 {!manualForm.type && (
-                   <p className="text-xs text-gray-500 text-center py-4 italic">Pilih jenis layanan di atas terlebih dahulu.</p>
+                   <p className="text-xs text-gray-500 text-center py-4">Pilih layanan untuk mengisi detail pesanan.</p>
                 )}
                 
                 {manualForm.type === "Belanja" && (
@@ -380,11 +391,12 @@ const ManualOrderModal = ({
           </div>
 
           {/* UPLOAD FOTO */}
-          <div className="bg-blue-50 border border-blue-100 p-3 rounded-lg mt-2">
-            <label className="text-[10px] font-bold text-[#004aad] uppercase mb-2 flex items-center gap-1">
+          <div className="bg-gray-50 border border-gray-200 p-3 rounded-lg mt-2">
+            <label className="text-[10px] font-medium text-[#004aad] uppercase mb-2 flex items-center gap-1">
               📸 Lampirkan Foto (Opsional)
             </label>
             <input
+              id="manual-order-images"
               type="file"
               accept="image/*"
               multiple
@@ -395,14 +407,30 @@ const ManualOrderModal = ({
                   e.target.value = "";
                 }
               }}
-              className="w-full text-xs text-gray-600 file:mr-4 file:py-1 file:px-3 file:rounded-full file:border-0 file:text-[10px] file:font-bold file:bg-[#004aad] file:text-white hover:file:bg-[#003b8a] transition cursor-pointer"
+              className="sr-only"
             />
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-gray-300 bg-white px-3 py-2">
+              <div className="min-w-0">
+                <p className="truncate text-[11px] text-gray-600">
+                  {manualImages.length > 0
+                    ? `${manualImages.length} foto dipilih`
+                    : "Belum ada foto dipilih"}
+                </p>
+                <p className="text-[9px] text-gray-400">Format JPG, PNG, atau WEBP</p>
+              </div>
+              <label
+                htmlFor="manual-order-images"
+                className="shrink-0 cursor-pointer rounded-lg bg-[#004aad] px-3 py-2 text-[10px] font-medium text-white transition hover:bg-[#003b8a]"
+              >
+                Pilih foto
+              </label>
+            </div>
             {manualImages.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-2">
                 {manualImages.map((file, idx) => (
                   <div
                     key={idx}
-                    className="bg-white border border-blue-200 text-[#004aad] text-[10px] font-bold pl-2 pr-1 py-1 rounded shadow-sm flex items-center gap-2"
+                      className="bg-white border border-blue-200 text-[#004aad] text-[10px] font-medium pl-2 pr-1 py-1 rounded flex items-center gap-2"
                   >
                     <span
                       className="cursor-pointer hover:text-blue-700 hover:underline flex items-center gap-1"
@@ -430,7 +458,7 @@ const ManualOrderModal = ({
 
           {/* ONGKIR & KURIR */}
           <div className="pt-2 border-t border-gray-100 mt-2 space-y-3">
-            <label className="flex items-center gap-2 rounded-lg border border-indigo-100 bg-indigo-50 px-3 py-2 cursor-pointer">
+            <label className="flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 cursor-pointer">
               <input
                 type="checkbox"
                 checked={isGroupOrder}
@@ -441,12 +469,12 @@ const ManualOrderModal = ({
                 }}
                 className="h-4 w-4 accent-[#004aad]"
               />
-              <span className="text-xs font-bold text-indigo-900">Buat sebagai group order</span>
-              <span className="text-[9px] text-indigo-600">(minimal 2 kurir)</span>
+              <span className="text-xs font-medium text-gray-700">Buat sebagai group order</span>
+              <span className="text-[9px] text-gray-500">(minimal 2 kurir)</span>
             </label>
-            <div className="flex gap-2">
-            <div className="flex-1">
-              <label className="text-[10px] font-bold text-gray-600 uppercase mb-1 block">Ongkir {isGroupOrder ? "Total Group" : "(Opsional)"}</label>
+            <div className="flex flex-col gap-3 sm:flex-row sm:gap-2">
+            <div className="w-full sm:flex-1">
+              <label className="text-[10px] font-medium text-gray-600 uppercase mb-1 block">Ongkir {isGroupOrder ? "Total Group" : "(Opsional)"}</label>
               <input
                 type="number"
                 placeholder="Rp"
@@ -455,8 +483,8 @@ const ManualOrderModal = ({
                 onChange={(e) => setManualForm({ ...manualForm, fee: e.target.value })}
               />
             </div>
-            {!isGroupOrder && <div className="flex-[1.5]">
-              <label className="text-[10px] font-bold text-gray-600 uppercase mb-1 block">
+            {!isGroupOrder && <div className="w-full sm:flex-[1.5]">
+              <label className="text-[10px] font-medium text-gray-600 uppercase mb-1 block">
                 Tugaskan Kurir (Langsung)
               </label>
               <CustomCourierSelect
@@ -470,8 +498,8 @@ const ManualOrderModal = ({
             }
             </div>
             {isGroupOrder && (
-              <div className="rounded-lg border border-indigo-100 bg-indigo-50/50 p-3">
-                <p className="text-[10px] font-bold uppercase text-indigo-800 mb-2">Pilih Kurir Group ({groupCourierIds.length} dipilih)</p>
+               <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                <p className="text-[10px] font-medium uppercase text-gray-700 mb-2">Pilih Kurir Group ({groupCourierIds.length} dipilih)</p>
                 {activeCouriers.length === 0 ? (
                   <p className="text-xs text-gray-500">Tidak ada kurir aktif yang tersedia.</p>
                 ) : (
@@ -481,14 +509,14 @@ const ManualOrderModal = ({
                       return <label key={courier.id} className="flex items-center justify-between gap-2 rounded-md bg-white px-2.5 py-2 text-xs cursor-pointer border border-transparent hover:border-indigo-200">
                         <span className="flex items-center gap-2 min-w-0">
                           <input type="checkbox" checked={isSelected} onChange={() => toggleGroupCourier(courier.id)} className="h-3.5 w-3.5 accent-[#004aad]" />
-                          <span className="truncate font-bold text-gray-700">{courier.full_name}</span>
+                          <span className="truncate font-medium text-gray-700">{courier.full_name}</span>
                         </span>
                         {(activeCourierCounts[courier.id] || 0) > 0 && <span className="text-[9px] text-emerald-700">{activeCourierCounts[courier.id]} aktif</span>}
                       </label>;
                     })}
                   </div>
                 )}
-                <p className="mt-2 text-[9px] text-indigo-700">Ongkir total akan dibagi otomatis oleh sistem ke setiap kurir.</p>
+                <p className="mt-2 text-[9px] text-gray-500">Ongkir total akan dibagi otomatis oleh sistem ke setiap kurir.</p>
               </div>
             )}
           </div>
@@ -496,7 +524,7 @@ const ManualOrderModal = ({
           <button
             onClick={handleLocalSubmit}
             disabled={isUploading}
-            className="w-full mt-4 bg-[#004aad] hover:bg-[#003b8a] text-white font-bold py-3 rounded-xl shadow-md text-xs transition disabled:opacity-50"
+             className="w-full mt-4 min-h-11 bg-[#004aad] hover:bg-[#003b8a] text-white font-medium py-3 rounded-xl text-xs transition focus:outline-none focus:ring-2 focus:ring-blue-200 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isUploading ? "Mengupload & Menyimpan..." : "Simpan ke Sistem"}
           </button>
