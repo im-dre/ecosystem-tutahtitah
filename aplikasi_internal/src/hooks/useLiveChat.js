@@ -20,6 +20,11 @@ const toChatSummary = (chat) => ({
   lastTime: chat.last_time,
   unreadCount: Number(chat.unread_count || 0),
   isDisabledByAdmin: Boolean(chat.is_disabled_by_admin),
+  roomState: chat.room_state || 'active',
+  orderStatus: chat.order_status || null,
+  isDeletedByCustomer: Boolean(chat.is_deleted_by_customer),
+  isDeletedByParticipant: Boolean(chat.is_deleted_by_participant),
+  deletedByLabel: chat.deleted_by_label || null,
 });
 
 const withSignedAttachmentUrls = async (items) => Promise.all(items.map(async (message) => {
@@ -125,7 +130,7 @@ export default function useLiveChat(currentUser) {
   }, [currentEmployeeId]);
 
   const fetchCCTVChats = useCallback(async ({ append = false, signal } = {}) => {
-    if (currentUser?.role !== 'admin') return;
+    if (currentUser?.role !== 'admin' && !currentUser?.is_super_admin) return;
     if (cctvRequestRef.current && !cctvRequestRef.current.signal.aborted) return;
 
     const controller = signal ? null : new AbortController();
@@ -156,9 +161,9 @@ export default function useLiveChat(currentUser) {
         setLoadingCctvChats(false);
       }
     }
-  }, [currentUser?.role]);
+  }, [currentUser?.role, currentUser?.is_super_admin]);
   const handleDisableChat = useCallback(async (chatId) => {
-    if (currentUser?.role !== 'admin' || !chatId) return;
+    if ((currentUser?.role !== 'admin' && !currentUser?.is_super_admin) || !chatId) return;
     setDisablingChatId(chatId);
     try {
       const { error } = await supabase.rpc('rpc_disable_chat_by_admin', { p_chat_id: chatId });
@@ -173,7 +178,7 @@ export default function useLiveChat(currentUser) {
     } finally {
       setDisablingChatId(null);
     }
-  }, [currentUser?.role]);
+  }, [currentUser?.role, currentUser?.is_super_admin]);
 
   // ==========================================
   // FETCH MESSAGES
@@ -234,7 +239,7 @@ export default function useLiveChat(currentUser) {
     setLoadingContacts(true);
     try {
       if (type === 'customer') {
-        const { data } = await supabase.from('customers').select('id, auth_id, name, phone').order('name').limit(100);
+        const { data } = await supabase.from('customers').select('id, auth_id, name, phone').not('auth_id', 'is', null).order('name').limit(100);
         setContacts(data || []);
       } else if (type === 'courier') {
         const { data } = await supabase.from('employees').select('id, full_name, phone, role').eq('role', 'courier').limit(100);
@@ -243,7 +248,7 @@ export default function useLiveChat(currentUser) {
         const { data } = await supabase.from('employees').select('id, full_name, phone, role').in('role', ['admin', 'superadmin']).limit(100);
         setContacts(data || []);
       } else if (type === 'merchant') {
-        const { data } = await supabase.from('merchants').select('id, name, logo_url').in('status', ['VERIFIED', 'PENDING']).order('name').limit(100);
+        const { data } = await supabase.from('merchants').select('id, name, logo_url').in('status', ['approved', 'pending_review']).order('name').limit(100);
         setContacts(data || []);
       }
     } catch (err) {
@@ -399,11 +404,7 @@ export default function useLiveChat(currentUser) {
 
         if (!isFromMe && isActiveChat) {
           supabase
-            .from('messages')
-            .update({ is_read: true })
-            .eq('chat_id', newMsg.chat_id)
-            .neq('sender_id', currentEmployeeId)
-            .eq('is_read', false)
+            .rpc('rpc_mark_chat_messages_read', { p_chat_id: newMsg.chat_id })
             .then(({ error }) => {
               if (error) console.error('Gagal menandai pesan sebagai dibaca:', error);
             });
@@ -446,12 +447,8 @@ export default function useLiveChat(currentUser) {
   const handleMarkAsRead = async (chatId) => {
     if (!chatId) return;
     try {
-      await supabase
-        .from('messages')
-        .update({ is_read: true })
-        .eq('chat_id', chatId)
-        .neq('sender_id', currentEmployeeId)
-        .eq('is_read', false);
+      const { error } = await supabase.rpc('rpc_mark_chat_messages_read', { p_chat_id: chatId });
+      if (error) throw error;
 
       // Optimistic update badge
       setChats(prev => prev.map(c => c.id === chatId ? { ...c, unreadCount: 0 } : c));
@@ -463,61 +460,33 @@ export default function useLiveChat(currentUser) {
 
   const handleStartNewChat = async (contact, tab) => {
     try {
-      let chatType, participantId, initiatorId, customerId;
+      let chatType, participantId, customerId;
 
       if (tab === 'customer') {
         chatType = 'support';
         customerId = contact.auth_id;
         participantId = currentEmployeeId;
-        initiatorId = currentEmployeeId;
       } else if (tab === 'courier' || tab === 'admin') {
         chatType = 'employee';
         participantId = contact.id;
-        initiatorId = currentEmployeeId;
         customerId = null;
       } else if (tab === 'merchant') {
-        chatType = currentUser.role === 'admin' || currentUser.role === 'superadmin' ? 'admin_merchant' : 'courier_merchant';
+        chatType = currentUser.role === 'admin' || currentUser.role === 'superadmin' || currentUser.is_super_admin
+          ? 'admin_merchant'
+          : 'courier_merchant';
         participantId = contact.id;
-        initiatorId = currentEmployeeId;
         customerId = null;
       }
 
-      let existingQuery;
-      if (chatType === 'employee' || chatType === 'admin_merchant' || chatType === 'courier_merchant') {
-        existingQuery = supabase.from('chats').select('id')
-          .eq('chat_type', chatType)
-          .or(`and(initiator_id.eq."${currentEmployeeId}",participant_id.eq."${contact.id}"),and(initiator_id.eq."${contact.id}",participant_id.eq."${currentEmployeeId}")`)
-          .neq('is_deleted_by_participant', true);
-      } else {
-        existingQuery = supabase.from('chats').select('id')
-          .eq('chat_type', chatType)
-          .eq('initiator_id', initiatorId)
-          .eq('customer_id', customerId)
-          .neq('is_deleted_by_participant', true)
-          .neq('is_deleted_by_customer', true);
-      }
-      const { data: existing } = await existingQuery.limit(1).maybeSingle();
-
-      if (existing) {
-        setActiveChatId(existing.id);
-        return;
-      }
-
-      const insertData = {
-        chat_type: chatType,
-        participant_id: participantId,
-        initiator_id: initiatorId,
-      };
-      if (customerId) insertData.customer_id = customerId;
-
-      const { data: newChat, error } = await supabase
-        .from('chats')
-        .insert(insertData)
-        .select('id')
-        .single();
+      const { data: newChat, error } = await supabase.rpc('rpc_create_internal_chat', {
+        p_chat_type: chatType,
+        p_target_employee_id: chatType === 'employee' ? participantId : null,
+        p_customer_auth_id: customerId,
+        p_merchant_id: chatType === 'admin_merchant' || chatType === 'courier_merchant' ? participantId : null,
+      });
 
       if (error) throw error;
-      setActiveChatId(newChat.id);
+      setActiveChatId(newChat);
     } catch (err) {
       console.error(err);
       toast.error('Gagal memulai chat');
@@ -538,8 +507,16 @@ export default function useLiveChat(currentUser) {
       is_read: false
     };
 
+    msg.metadata = {
+      ...(msg.metadata && typeof msg.metadata === 'object' ? msg.metadata : {}),
+      sender_name: currentUser?.name || currentUser?.full_name || 'Admin/Kurir',
+    };
+
     if (attachment) {
-      msg.metadata = typeof attachment === 'string' ? attachment : attachment;
+      const attachmentMetadata = typeof attachment === 'string' ? attachment : attachment;
+      msg.metadata = typeof attachmentMetadata === 'object'
+        ? { ...attachmentMetadata, sender_name: msg.metadata.sender_name }
+        : attachmentMetadata;
     }
 
     // Optimistic UI update untuk messages

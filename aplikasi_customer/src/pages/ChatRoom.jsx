@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { supabase } from '../lib/supabaseClient';
 import { compressImage } from '../lib/compressImage';
-import { ArrowLeft, Send, Store, User, Bike, Paperclip, Image as ImageIcon, Package, Receipt, X, ChevronRight, Copy, Trash2, MoreVertical, Flag, Star, Heart, MessageCircle } from 'lucide-react';
+import { ArrowLeft, Send, Store, User, Bike, Paperclip, Image as ImageIcon, Package, Receipt, X, ChevronRight, Copy, Trash2, MoreVertical, Flag, Star, Heart, MessageCircle, ShoppingBag } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import dayjs from 'dayjs';
 import 'dayjs/locale/id';
@@ -89,6 +89,55 @@ export default function ChatRoom() {
     removeMessage,
   } = useRealtimeChat({ supabase, chatId: id });
 
+  useEffect(() => {
+    const imageMessages = messages.filter((message) => {
+      const metadata = typeof message.metadata === 'string'
+        ? (() => {
+          try {
+            return JSON.parse(message.metadata);
+          } catch {
+            return null;
+          }
+        })()
+        : message.metadata;
+
+      return metadata?.type === 'image' && metadata.path && !metadata.url;
+    });
+
+    if (imageMessages.length === 0) return;
+
+    const attachSignedUrls = async () => {
+      const signedUrls = await Promise.all(imageMessages.map(async (message) => {
+        const metadata = typeof message.metadata === 'string' ? JSON.parse(message.metadata) : message.metadata;
+        const { data, error } = await supabase.storage
+          .from('chat-images')
+          .createSignedUrl(metadata.path, 3600);
+
+        if (error || !data?.signedUrl) {
+          console.error('Gagal membuat URL gambar chat:', error);
+          return null;
+        }
+
+        return { id: message.id, url: data.signedUrl };
+      }));
+
+      const urlByMessageId = new Map(
+        signedUrls.filter(Boolean).map(({ id: messageId, url }) => [messageId, url]),
+      );
+      if (urlByMessageId.size === 0) return;
+
+      setMessages((currentMessages) => currentMessages.map((message) => {
+        const url = urlByMessageId.get(message.id);
+        if (!url) return message;
+
+        const metadata = typeof message.metadata === 'string' ? JSON.parse(message.metadata) : message.metadata;
+        return { ...message, metadata: { ...metadata, url } };
+      }));
+    };
+
+    void attachSignedUrls();
+  }, [messages, setMessages]);
+
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
@@ -170,12 +219,11 @@ export default function ChatRoom() {
       }
 
       // Mark unread messages as read
-      await supabase
-        .from('messages')
-        .update({ is_read: true })
-        .eq('chat_id', id)
-        .neq('sender_type', 'customer')
-        .eq('is_read', false);
+      const { error: markReadError } = await supabase
+        .rpc('rpc_mark_chat_messages_read', { p_chat_id: id });
+      if (markReadError) {
+        console.error('Error menandai pesan sebagai dibaca:', markReadError);
+      }
 
     };
 
@@ -205,10 +253,15 @@ export default function ChatRoom() {
         status: orderContext.status,
         total_price: orderContext.total_price,
         total_amount: orderContext.total_amount,
+        subtotal_items: orderContext.subtotal_items,
+        grand_total: orderContext.grand_total,
         delivery_fee: orderContext.delivery_fee,
         tipe_layanan: orderContext.tipe_layanan,
         items: Array.isArray(orderContext.items) ? orderContext.items : [],
         merchant_name: orderContext.merchant_name,
+        created_at: orderContext.created_at,
+        completed_at: orderContext.completed_at,
+        courier_name: orderContext.courier_name,
       };
     }
     if (!finalMetadata && stagedAttachments.length > 0) {
@@ -220,15 +273,20 @@ export default function ChatRoom() {
           status: firstStaged.status,
           total_price: firstStaged.total_price,
           total_amount: firstStaged.total_amount,
+          subtotal_items: firstStaged.subtotal_items,
+          grand_total: firstStaged.grand_total,
           delivery_fee: firstStaged.delivery_fee,
           tipe_layanan: firstStaged.tipe_layanan,
           items: firstStaged.items,
           merchant_name: firstStaged.merchant_name,
+          created_at: firstStaged.created_at,
+          completed_at: firstStaged.completed_at,
+          courier_name: firstStaged.courier_name,
         };
       } else if (firstStaged.type === 'image') {
         finalMetadata = {
           type: 'image',
-          url: firstStaged.url
+          path: firstStaged.path,
         };
       } else {
         finalMetadata = {
@@ -317,11 +375,11 @@ export default function ChatRoom() {
     }
 
     let query = supabase.from('orders')
-      .select('id, created_at, status, total_price, total_amount, delivery_fee, tipe_layanan, items, merchant_id, is_deleted, merchants(name, logo_url)')
+      .select('id, created_at, completed_at, status, total_price, total_amount, subtotal_items, grand_total, delivery_fee, tipe_layanan, items, merchant_id, is_deleted, employees!assigned_courier_id(full_name), merchants(name, logo_url)')
       .eq('customer_id', profile.id)
       .neq('is_deleted', true)
       .order('created_at', { ascending: false })
-      .limit(20);
+      .limit(100);
     
     const { data } = await query;
     if (data) {
@@ -386,10 +444,15 @@ export default function ChatRoom() {
       status: order.status,
       total_price: order.total_price,
       total_amount: order.total_amount,
+      subtotal_items: order.subtotal_items,
+      grand_total: order.grand_total,
       delivery_fee: order.delivery_fee,
       tipe_layanan: order.tipe_layanan,
       items: order.items,
       merchant_name: order.merchant_name || order.merchants?.name,
+      created_at: order.created_at,
+      completed_at: order.completed_at,
+      courier_name: order.employees?.full_name || null,
     }]);
     setShowOrderModal(false);
   };
@@ -407,20 +470,27 @@ export default function ChatRoom() {
       const compressed = await compressImage(file, { maxWidth: 1280, maxHeight: 1280, quality: 0.75 });
       console.log(`Kompresi: ${(file.size / 1024).toFixed(0)}KB → ${(compressed.size / 1024).toFixed(0)}KB`);
 
+      if (!id) throw new Error('Chat tidak ditemukan');
+
       const fileName = `${Math.random().toString(36).substring(2, 15)}_${Date.now()}.webp`;
+      const filePath = `${id}/${fileName}`;
       
       const { error: uploadError } = await supabase.storage
         .from('chat-images')
-        .upload(fileName, compressed, { contentType: 'image/webp' });
+        .upload(filePath, compressed, { contentType: 'image/webp' });
 
       if (uploadError) throw uploadError;
 
-      const { data } = supabase.storage.from('chat-images').getPublicUrl(fileName);
+      const { data: signedUrlData, error: signedUrlError } = await supabase.storage
+        .from('chat-images')
+        .createSignedUrl(filePath, 3600);
+      if (signedUrlError || !signedUrlData?.signedUrl) throw signedUrlError || new Error('Gagal membuat URL gambar');
       
       setStagedAttachments([{
         type: 'image',
-        id: fileName,
-        url: data.publicUrl
+        id: filePath,
+        path: filePath,
+        url: signedUrlData.signedUrl,
       }]);
       toast.success('Gambar disiapkan', { id: loadingToast });
     } catch (err) {
@@ -555,8 +625,10 @@ export default function ChatRoom() {
       case 'pending': return { text: 'Tunggu konfirmasi admin', color: 'bg-orange-50 text-orange-600 border-orange-200' };
       case 'admin_accepted': return { text: 'Pesanan Diterima', color: 'bg-blue-50 text-blue-600 border-blue-200' };
       case 'merchant_accepted': return { text: 'Belanjaan disiapkan penjual', color: 'bg-indigo-50 text-indigo-600 border-indigo-200' };
-      case 'process': return { text: 'Sedang Diproses', color: 'bg-purple-50 text-purple-600 border-purple-200' };
-      case 'on_delivery': return { text: 'Dalam Pengiriman', color: 'bg-teal-50 text-teal-600 border-teal-200' };
+      case 'process':
+      case 'processing': return { text: 'Sedang Diproses', color: 'bg-purple-50 text-purple-600 border-purple-200' };
+      case 'on_delivery':
+      case 'delivering': return { text: 'Dalam Pengiriman', color: 'bg-teal-50 text-teal-600 border-teal-200' };
       case 'rejected':
       case 'cancelled': return { text: 'Dibatalkan', color: 'bg-red-50 text-red-600 border-red-200' };
       case 'completed': return { text: 'Selesai', color: 'bg-green-50 text-green-600 border-green-200' };
@@ -565,8 +637,12 @@ export default function ChatRoom() {
   };
 
   const getOrderTotalAmount = (order) => {
+    const grandTotal = Number(order.grand_total);
+    if (!order.is_partial && Number.isFinite(grandTotal) && grandTotal > 0) return grandTotal;
+
     if (['Antar Jemput', 'Kirim Barang'].includes(order.tipe_layanan)) {
-      return order.delivery_fee; 
+      const deliveryFee = Number(order.delivery_fee);
+      return Number.isFinite(deliveryFee) && deliveryFee > 0 ? deliveryFee : null;
     }
     
     const items = order.items || [];
@@ -574,8 +650,10 @@ export default function ChatRoom() {
     const customItemsCount = items.filter(item => isItemCustom(item)).length;
     const totalNonCustom = items.reduce((acc, item) => !isItemCustom(item) ? acc + (getFinalPrice(item) * (item.qty || item.quantity || 1)) : acc, 0);
 
-    if (order.total_price && order.total_price > 0) {
-      return parseFloat(order.total_price) + (order.delivery_fee || 0);
+    const legacyTotal = Number(order.total_price) || Number(order.total_amount);
+    const deliveryFee = Number(order.delivery_fee) || 0;
+    if (legacyTotal > 0) {
+      return legacyTotal + deliveryFee;
     } else if (customItemsCount === 0 && totalNonCustom > 0) {
       return totalNonCustom + (order.delivery_fee || 0);
     }
@@ -586,6 +664,7 @@ export default function ChatRoom() {
     const isJasaOnly = ['Antar Jemput', 'Kirim Barang'].includes(order.tipe_layanan);
     const { text: statusText, color: statusColor } = getOrderStatus(order.status);
     const totalAmount = getOrderTotalAmount(order);
+    const courierName = order.courier_name || order.employees?.full_name;
     
     return (
       <button type="button" key={order.id} onClick={() => sendOrderAttachment(order)} className="w-full text-left bg-white px-4 py-4 border border-gray-100 rounded-2xl shadow-sm hover:shadow-md hover:border-primary/30 active:bg-gray-50 transition-all duration-200 mb-3 relative group">
@@ -624,6 +703,10 @@ export default function ChatRoom() {
               ... (+ {(order.items || []).length - 1} produk lainnya)
             </p>
           )}
+          <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 pt-1 text-[10px] text-gray-500">
+            <p className="truncate"><span className="font-semibold text-gray-600">Kurir:</span> {courierName || 'Belum ditugaskan'}</p>
+            <p className="text-right"><span className="font-semibold text-gray-600">{order.completed_at ? 'Selesai:' : 'Dibuat:'}</span> {dayjs(order.completed_at || order.created_at).format('D MMM YYYY, HH:mm')}</p>
+          </div>
         </div>
         
         <div className="flex justify-between items-center pt-3 mt-3 border-t border-dashed border-gray-200">
@@ -890,6 +973,10 @@ export default function ChatRoom() {
                                 </p>
                               )}
                             </div>
+                          </div>
+                          <div className={`grid grid-cols-2 gap-x-3 gap-y-1.5 border-t pt-2 text-[9px] ${isMe ? 'border-white/10 text-blue-100' : 'border-black/5 text-gray-500'}`}>
+                            <p className="truncate"><span className="font-bold">Kurir:</span> {msg.metadata.courier_name || 'Belum ditugaskan'}</p>
+                            <p className="text-right"><span className="font-bold">{msg.metadata.completed_at ? 'Selesai:' : 'Dibuat:'}</span> {msg.metadata.created_at ? dayjs(msg.metadata.completed_at || msg.metadata.created_at).format('D MMM YYYY, HH:mm') : '-'}</p>
                           </div>
                           
                           <div className={`flex justify-between items-center pt-2 mt-auto border-t border-dashed ${isMe ? 'border-white/20' : 'border-gray-300'}`}>

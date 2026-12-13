@@ -116,7 +116,11 @@ export default function CourierRiwayatTab({ courierFilterPeriod, setCourierFilte
                                                                     <div className="mb-2"><ServiceBadge type={o.tipe_layanan} /></div>
                                                                     <p className="font-bold text-gray-800 text-sm mb-1">{o.customer_name || o.customer_wa.split('-')[0]}</p>
 
-                                                                    {o.tipe_layanan === 'Belanja' && getCourierVisibleBillDetails(o.bill_details) ? (
+                                                                    {o.is_group_order && Array.isArray(o.entrusted_items) && o.entrusted_items.length > 0 ? (
+                                                                        <div className="bg-blue-50 p-2.5 rounded-lg text-[10px] font-mono border border-blue-100 mb-3 whitespace-pre-wrap text-blue-800 flex-grow shadow-inner">
+                                                                            <strong className="text-blue-900 block mb-1">Titipan yang lu kerjakan:</strong>{o.entrusted_items.map(item => `${item.name || '-'} — Rp ${Number(item.price || 0).toLocaleString('id-ID')}`).join('\n')}
+                                                                        </div>
+                                                                    ) : o.tipe_layanan === 'Belanja' && getCourierVisibleBillDetails(o.bill_details) ? (
                                                                         <div className="bg-blue-50 p-2.5 rounded-lg text-[10px] font-mono border border-blue-100 mb-3 whitespace-pre-wrap text-blue-800 flex-grow shadow-inner">
                                                                             <strong className="text-blue-900 block mb-1">Rincian Belanja:</strong>{getCourierVisibleBillDetails(o.bill_details)}
                                                                         </div>
@@ -178,7 +182,7 @@ export default function CourierRiwayatTab({ courierFilterPeriod, setCourierFilte
     {o.tipe_layanan === 'Belanja' && (
                                                                                 <div className="flex justify-between items-center text-[10px] font-bold">
                                                                                     <span className="text-gray-500">Total Belanja (Talangan):</span>
-                                                                                    <span className="text-red-500 text-sm notranslate">Rp {parseInt(o.total_price || 0).toLocaleString('id-ID')}</span>
+                                                                                    <span className="text-red-500 text-sm notranslate">Rp {parseInt(o.is_group_order ? o.total_price : o.total_price || 0).toLocaleString('id-ID')}</span>
                                                                                 </div>
                                                                             )}
                                                                             <div className="flex justify-between items-center text-[10px] font-bold">

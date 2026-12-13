@@ -521,6 +521,7 @@ export type Database = {
           status: 'assigned' | 'bill_submitted' | 'completed' | 'cancelled' | 'removed'
           bill_subtotal: number
           bill_details: string | null
+          entrusted_items: Json
           bill_submitted_at: string | null
           removed_at: string | null
           removed_reason: string | null
@@ -535,6 +536,7 @@ export type Database = {
           status?: 'assigned' | 'bill_submitted' | 'completed' | 'cancelled' | 'removed'
           bill_subtotal?: number
           bill_details?: string | null
+          entrusted_items?: Json
           bill_submitted_at?: string | null
           removed_at?: string | null
           removed_reason?: string | null
@@ -981,6 +983,48 @@ export type Database = {
       admin_update_manual_customer: { Args: { p_customer_id: string; p_name: string; p_phone: string; p_address?: string | null }; Returns: Json }
       admin_create_manual_order_v3: { Args: { p_customer_id?: string | null; p_customer_name?: string | null; p_customer_wa?: string | null; p_customer_address?: string | null; p_raw_order_text?: string | null; p_tipe_layanan?: string; p_status?: string; p_delivery_fee?: number; p_image_url?: string | null; p_assigned_courier_id?: string | null; p_dispatched_at?: string | null; p_inputted_by?: string | null }; Returns: number }
       rpc_courier_get_payslips: { Args: { p_courier_id: string; p_filter_mode: string; p_week_start?: string | null; p_year?: number | null; p_month?: number | null }; Returns: Json[] }
+      courier_get_my_group_assignments: { Args: Record<PropertyKey, never>; Returns: {
+        assignment_id: string
+        order_id: number
+        courier_id: string
+        delivery_fee: number
+        assignment_status: string
+        bill_subtotal: number
+        bill_details: string | null
+        bill_submitted_at: string | null
+        assignment_created_at: string
+        assignment_updated_at: string
+        order_status: string
+        is_group_order: boolean
+        group_bill_ready: boolean
+        customer_name: string | null
+        customer_wa: string
+        customer_address: string | null
+        raw_order_text: string
+        tipe_layanan: string | null
+        image_url: string | null
+        order_created_at: string
+        failed_couriers: Json | null
+        inputted_by: string | null
+        entrusted_items: Json
+      }[] }
+      courier_get_my_group_history: { Args: { p_search?: string | null; p_start?: string | null; p_end?: string | null; p_limit?: number }; Returns: {
+        assignment_id: string
+        order_id: number
+        customer_name: string | null
+        customer_wa: string
+        customer_address: string | null
+        tipe_layanan: string | null
+        raw_order_text: string
+        assignment_status: string
+        order_status: string
+        bill_subtotal: number
+        delivery_fee: number
+        total_assignment: number
+        bill_details: string | null
+        entrusted_items: Json
+        action_time: string
+      }[] }
     }
     Enums: Record<string, never>
     CompositeTypes: Record<string, never>

@@ -273,31 +273,16 @@ export default function ChatList() {
         <button
           onClick={async () => {
             if (!user) return;
-            const { data: existingChat } = await supabase
-              .from('chats')
-              .select('id')
-              .eq('customer_id', user.id)
-              .eq('chat_type', 'support')
-              .limit(1)
-              .maybeSingle();
+            const { data: chatId, error } = await supabase
+              .rpc('rpc_get_or_create_customer_support_chat');
 
-            if (existingChat) {
-              navigate(`/chat/${existingChat.id}`);
-            } else {
-              const { data: newChat, error } = await supabase
-                .from('chats')
-                .insert({
-                  chat_type: 'support',
-                  customer_id: user.id,
-                  participant_id: '00000000-0000-0000-0000-000000000000'
-                })
-                .select()
-                .single();
-
-              if (newChat && !error) {
-                navigate(`/chat/${newChat.id}`);
-              }
+            if (error || !chatId) {
+              console.error('Error membuka chat customer service:', error);
+              toast.error('Gagal membuka chat Customer Service');
+              return;
             }
+
+            navigate(`/chat/${chatId}`);
           }}
           className="w-full bg-white text-primary border border-primary py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-blue-50 active:scale-95 transition-all shadow-sm"
         >

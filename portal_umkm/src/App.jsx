@@ -9,6 +9,7 @@ import Products from './pages/Products';
 import Orders from './pages/Orders';
 import Reports from './pages/Reports';
 import Settings from './pages/Settings';
+import Inbox from './pages/Inbox';
 
 function App() {
   return (
@@ -25,6 +26,7 @@ function App() {
               <Route path="products" element={<Products />} />
               <Route path="orders" element={<Orders />} />
               <Route path="reports" element={<Reports />} />
+              <Route path="chats" element={<Inbox />} />
               <Route path="settings" element={<Settings />} />
             </Route>
           </Route>

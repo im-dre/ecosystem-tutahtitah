@@ -39,7 +39,7 @@ export default function InternalChatList({
   const [showDeleteAllModal, setShowDeleteAllModal] = useState(false);
   const longPressTimer = useRef(null);
 
-  const isAdmin = currentUser?.role === 'admin';
+  const isAdmin = currentUser?.role === 'admin' || currentUser?.is_super_admin === true;
 
   const handleTouchStart = (chat) => {
     longPressTimer.current = setTimeout(() => {

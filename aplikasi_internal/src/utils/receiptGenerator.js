@@ -26,10 +26,19 @@ const calcJastipSubtotal = (orderId, rawText, jastipPrices = {}) => {
 // GENERATOR GAMBAR STRUK (ALL SERVICES SUPPORTED)
 export const generateReceiptBlob = async (order, courier = {}, jastipPrices = {}) => {
   return new Promise((resolve) => {
+    const groupAssignments = order.group_bill?.assignments || [];
+    const isGroup = Boolean(order.is_group_order && order.group_bill);
     let isBelanja = order.tipe_layanan === 'Belanja';
     let parsedItems = [];
 
-    if (isBelanja) {
+    if (isGroup) {
+      parsedItems = groupAssignments.flatMap((assignment) => [
+        { type: 'courierHeader', name: `Kurir: ${assignment.courier_name || '-'}` },
+        ...(Array.isArray(assignment.entrusted_items) ? assignment.entrusted_items.map(item => ({ name: `  ${item.name}`, priceText: Number(item.price || 0).toLocaleString('id-ID') })) : []),
+        ...(assignment.bill_details ? assignment.bill_details.split('\n').filter(Boolean).map(line => ({ name: `  ${line}`, priceText: '' })) : []),
+        { type: 'delivery', name: '  Ongkos Kirim', priceText: Number(assignment.delivery_fee || 0).toLocaleString('id-ID') }
+      ]);
+    } else if (isBelanja) {
       if (order.bill_details) {
         const lines = order.bill_details
           .split('\n')
@@ -65,7 +74,7 @@ export const generateReceiptBlob = async (order, courier = {}, jastipPrices = {}
       }
     }
 
-    const itemHeight = isBelanja ? 25 : 22; // Baris untuk ojek dirapatkan dikit biar rapi
+    const itemHeight = isBelanja || isGroup ? 25 : 22; // Baris untuk ojek dirapatkan dikit biar rapi
     const scale = 2;
     const canvas = document.createElement('canvas');
 
@@ -108,7 +117,7 @@ export const generateReceiptBlob = async (order, courier = {}, jastipPrices = {}
     ctx.fillText(`Tanggal: ${new Date().toLocaleDateString('id-ID')}`, 250, y);
     y += 20;
     ctx.fillText(`Order ID: #${order.id}`, 20, y);
-    ctx.fillText(`Kurir: ${courier.full_name || '-'}`, 250, y);
+    ctx.fillText(`Kurir: ${isGroup ? 'Multi-kurir' : (courier.full_name || '-')}`, 250, y);
     y += 20;
 
     ctx.strokeStyle = '#e5e7eb'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(20, y); ctx.lineTo(430, y); ctx.stroke(); y += 25;
@@ -116,11 +125,20 @@ export const generateReceiptBlob = async (order, courier = {}, jastipPrices = {}
     ctx.fillStyle = '#111827'; ctx.font = '700 14px sans-serif';
     ctx.fillText(isBelanja ? 'Rincian Belanja:' : 'Rincian Layanan:', 20, y); y += 20;
 
-    if (isBelanja) {
+    if (isBelanja || isGroup) {
       ctx.font = '500 13px sans-serif';
       parsedItems.forEach((itemObj) => {
+        if (itemObj.type === 'courierHeader') {
+          ctx.font = '800 13px sans-serif';
+          ctx.fillStyle = '#004aad';
+          ctx.fillText(itemObj.name, 20, y);
+          y += itemHeight;
+          return;
+        }
         ctx.fillText(itemObj.name.length > 35 ? itemObj.name.substring(0, 35) + '...' : itemObj.name, 20, y);
-        ctx.textAlign = 'right'; ctx.fillText(`Rp ${itemObj.priceText}`, 430, y); ctx.textAlign = 'left';
+        if (itemObj.priceText !== undefined && itemObj.priceText !== '') {
+          ctx.textAlign = 'right'; ctx.fillText(`Rp ${itemObj.priceText}`, 430, y); ctx.textAlign = 'left';
+        }
         y += itemHeight;
       });
     } else {
@@ -152,16 +170,16 @@ export const generateReceiptBlob = async (order, courier = {}, jastipPrices = {}
 
     y += 10; ctx.beginPath(); ctx.moveTo(20, y); ctx.lineTo(430, y); ctx.stroke(); y += 25;
 
-    const subtotal = order.bill_details ? parseFloat(order.total_price || 0) : (isBelanja ? calcJastipSubtotal(order.id, order.raw_order_text, jastipPrices) : 0);
-    const ongkir = parseFloat(order.delivery_fee || 0);
-    const grandTotal = subtotal + ongkir;
+    const subtotal = isGroup ? Number(order.group_bill.subtotal || 0) : (order.bill_details ? parseFloat(order.total_price || 0) : (isBelanja ? calcJastipSubtotal(order.id, order.raw_order_text, jastipPrices) : 0));
+    const ongkir = isGroup ? Number(order.group_bill.delivery_fee || 0) : parseFloat(order.delivery_fee || 0);
+    const grandTotal = isGroup ? Number(order.group_bill.grand_total || subtotal + ongkir) : subtotal + ongkir;
 
     ctx.font = '600 13px sans-serif';
     ctx.fillStyle = '#111827';
-    if (isBelanja) {
+    if (isBelanja || isGroup) {
       ctx.fillText('Subtotal Belanja', 20, y); ctx.textAlign = 'right'; ctx.fillText(`Rp ${subtotal.toLocaleString('id-ID')}`, 430, y); ctx.textAlign = 'left'; y += 25;
     }
-    ctx.fillText('Ongkos Jasa', 20, y); ctx.textAlign = 'right'; ctx.fillText(`Rp ${ongkir.toLocaleString('id-ID')}`, 430, y); ctx.textAlign = 'left'; y += 30;
+    ctx.fillText(isGroup ? 'Ongkos Kirim' : 'Ongkos Jasa', 20, y); ctx.textAlign = 'right'; ctx.fillText(`Rp ${ongkir.toLocaleString('id-ID')}`, 430, y); ctx.textAlign = 'left'; y += 30;
 
     ctx.font = '900 18px sans-serif'; ctx.fillStyle = '#004aad';
     ctx.fillText('GRAND TOTAL', 20, y); ctx.textAlign = 'right'; ctx.fillText(`Rp ${grandTotal.toLocaleString('id-ID')}`, 430, y); ctx.textAlign = 'left';

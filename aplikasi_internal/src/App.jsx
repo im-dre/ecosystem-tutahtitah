@@ -927,7 +927,7 @@ export default function App() {
             setCourierGroupAssignments(data || []);
         } catch (error) {
             console.error('Gagal memuat assignment group kurir:', error);
-            showNotif('Gagal memuat tugas group order', 'error');
+            showNotif(`Gagal memuat tugas group order: ${error.message || 'unknown error'}`, 'error');
         } finally {
             setCourierGroupAssignmentsLoading(false);
         }
@@ -963,16 +963,22 @@ export default function App() {
             showNotif('Subtotal tagihan tidak valid.', 'error');
             return false;
         }
-        if (!String(billDetails || '').trim()) {
-            showNotif('Detail tagihan wajib diisi.', 'error');
-            return false;
-        }
         setSubmittingGroupBillId(assignmentId);
         try {
+            const assignment = courierGroupAssignments.find(item => item.assignment_id === assignmentId);
+            const assignmentKey = assignmentId;
+            const entrustedItems = assignment && (assignment.tipe_layanan === 'Antar Jemput' || assignment.tipe_layanan === 'Kirim Barang')
+                ? parseTitipanObjects(assignment.raw_order_text).map((item, idx) => ({
+                    name: item.name,
+                    price: Number(jastipPrices[`${assignmentKey}_titipan_${idx}`] ?? item.defaultPrice ?? 0),
+                    checked: Boolean(jastipChecked[`${assignmentKey}_titipan_${idx}`])
+                }))
+                : [];
             const { error } = await supabase.rpc('courier_submit_assignment_bill', {
                 p_assignment_id: assignmentId,
                 p_bill_subtotal: parsedSubtotal,
-                p_bill_details: String(billDetails).trim()
+                p_bill_details: String(billDetails || '').trim() || null,
+                p_entrusted_items: entrustedItems
             });
             if (error) throw error;
             showNotif('Bill group berhasil dikirim ke admin.', 'success');
@@ -1261,7 +1267,34 @@ export default function App() {
             if (role === 'admin') {
                 setAdminHistoricalOrders(data || []);
             } else {
-                setCourierHistoricalOrders(data || []);
+                const { data: groupHistory, error: groupHistoryError } = await supabase.rpc('courier_get_my_group_history', {
+                    p_search: historyFilters.search || null,
+                    p_start: start,
+                    p_end: end,
+                    p_limit: historyFilters.limit
+                });
+                if (groupHistoryError && !/function .* does not exist/i.test(groupHistoryError.message || '')) throw groupHistoryError;
+                const normalizedGroupHistory = (groupHistory || []).filter(item => !historyFilters.service || historyFilters.service === 'all' || item.tipe_layanan === historyFilters.service).map(item => ({
+                    id: item.order_id,
+                    assignment_id: item.assignment_id,
+                    status: item.order_status,
+                    assignment_status: item.assignment_status,
+                    total_price: item.bill_subtotal,
+                    delivery_fee: item.delivery_fee,
+                    customer_name: item.customer_name,
+                    customer_wa: item.customer_wa,
+                    customer_address: item.customer_address,
+                    raw_order_text: item.raw_order_text,
+                    tipe_layanan: item.tipe_layanan,
+                    bill_details: item.bill_details,
+                    entrusted_items: item.entrusted_items,
+                    assigned_courier_id: user.id,
+                    created_at: item.action_time,
+                    completed_at: item.action_time,
+                    failed_couriers: [],
+                    is_group_order: true
+                }));
+                setCourierHistoricalOrders([...(data || []), ...normalizedGroupHistory]);
             }
         } catch (err) {
             console.error("Error lazy loading history:", err);
@@ -1320,6 +1353,27 @@ export default function App() {
             return () => window.clearTimeout(timer);
         }
     }, [courierMainTab, courierFilterPeriod, courierFilterStartDate, courierFilterEndDate, user, fetchAnalyticsData]);
+
+    // Fallback mobile/PWA: refresh assignment group hanya saat tab Tugas aktif.
+    // Realtime tetap menjadi jalur utama; interval ini membantu saat socket Android sleep.
+    useEffect(() => {
+        if (!user || user.role !== 'courier' || courierMainTab !== 'tugas') return undefined;
+
+        const refreshIfVisible = () => {
+            if (document.visibilityState === 'visible') {
+                void loadCourierGroupAssignments();
+            }
+        };
+
+        refreshIfVisible();
+        const intervalId = window.setInterval(refreshIfVisible, 60000);
+        document.addEventListener('visibilitychange', refreshIfVisible);
+
+        return () => {
+            window.clearInterval(intervalId);
+            document.removeEventListener('visibilitychange', refreshIfVisible);
+        };
+    }, [courierMainTab, user, loadCourierGroupAssignments]);
     // ==========================================
 
     const updateGlobalSettings = async (field, newVal) => {
@@ -1361,6 +1415,9 @@ export default function App() {
                 if (user.role === 'courier' && p.new.assigned_courier_id === user.id && p.new.status === 'processing') {
                     playAlertSound();
                     showPushNotification(" Tugas Baru Masuk!", "Admin memberi tugas baru. Cek aplikasi sekarang!");
+                }
+                if (user.role === 'courier' && p.new.is_group_order) {
+                    window.setTimeout(() => { void loadCourierGroupAssignments(); }, 300);
                 }
             })
             .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders' }, (p) => {
@@ -1404,6 +1461,9 @@ export default function App() {
                         playAlertSound();
                         showPushNotification(" Order Dibatalkan", "Admin telah membatalkan orderan ini.");
                     }
+                }
+                if (user.role === 'courier' && p.new.is_group_order) {
+                    void loadCourierGroupAssignments();
                 }
 
                 // --- ALARM UNTUK ADMIN (Balasan dari Lapangan) ---
@@ -1464,8 +1524,18 @@ export default function App() {
         return () => { window.clearTimeout(initialFetchTimer); supabase.removeChannel(channel); };
     }, [user, fetchActiveOrders, fetchEmployees, fetchCustomers, fetchCourierProfile, fetchRatingsAndSettings, fetchReportsData, fetchCourierReportsData, loadCourierGroupAssignments, loadGroupAssignments, requestNotificationPermission]);
 
-    const adminPendingOrders = allOrders.filter(o => o.status === 'pending');
-    const adminProcessingOrders = allOrders.filter(o => o.status === 'processing' || o.status === 'hold' || o.status === 'waiting_customer' || o.status === 'delivering');
+    const employeeNameByAuthId = new Map(
+        allEmployees
+            .filter(employee => employee.auth_id && employee.full_name)
+            .map(employee => [employee.auth_id, employee.full_name])
+    );
+    const withInputterName = (order) => ({
+        ...order,
+        inputted_by_name: employeeNameByAuthId.get(order.inputted_by) || order.inputted_by || null
+    });
+    const displayOrders = allOrders.map(withInputterName);
+    const adminPendingOrders = displayOrders.filter(o => o.status === 'pending');
+    const adminProcessingOrders = displayOrders.filter(o => o.status === 'processing' || o.status === 'hold' || o.status === 'waiting_customer' || o.status === 'delivering');
     const courierGroupOrders = courierGroupAssignments.map(assignment => ({
         id: assignment.order_id,
         assignment_id: assignment.assignment_id,
@@ -1485,12 +1555,18 @@ export default function App() {
         tipe_layanan: assignment.tipe_layanan,
         image_url: assignment.image_url,
         created_at: assignment.order_created_at,
-        failed_couriers: assignment.failed_couriers
+        failed_couriers: assignment.failed_couriers,
+        inputted_by: assignment.inputted_by,
+        inputted_by_name: assignment.inputted_by_name || assignment.inputted_by || null
     }));
     const courierActiveOrders = [
-        ...allOrders.filter(o => (o.status === 'processing' || o.status === 'hold' || o.status === 'delivering') && o.assigned_courier_id === user?.id),
-        ...courierGroupOrders.filter(groupOrder => !allOrders.some(order => order.id === groupOrder.id))
-    ];
+        ...allOrders
+            .filter(o => (o.status === 'processing' || o.status === 'hold' || o.status === 'delivering') && o.assigned_courier_id === user?.id)
+            .map(withInputterName),
+        ...courierGroupOrders
+    ].filter((order, index, orders) => orders.findIndex(candidate =>
+        candidate.id === order.id && candidate.assignment_id === order.assignment_id
+    ) === index);
     const courierHistoryOrders = courierHistoricalOrders.filter(o => {
         return ((o.status === 'completed' || o.status === 'cancelled') && o.assigned_courier_id === user?.id) || (o.failed_couriers && Array.isArray(o.failed_couriers) && o.failed_couriers.some(fc => fc.id === user?.id));
     });
@@ -1987,6 +2063,11 @@ export default function App() {
 
     // GENERATOR STRUK: logika canvas dipindahkan ke src/utils/receiptGenerator.js
     const generateAndCopyReceipt = async (order) => {
+        if (order.is_group_order) {
+            const { data, error } = await supabase.rpc('admin_get_group_bill', { p_order_id: order.id });
+            if (error) throw error;
+            return generateReceiptBlob({ ...order, group_bill: data }, {}, {});
+        }
         const courier = couriersList.find(c => c.id === order.assigned_courier_id) || {};
         return generateReceiptBlob(order, courier, jastipPrices);
     };
@@ -2027,6 +2108,9 @@ export default function App() {
     };
 
     const handleKirimTagihanKeCustomer = async (order) => {
+        if (order.is_group_order && order.group_bill_ready !== true) {
+            return showNotif('Belum semua kurir mengirim bill. Struk customer belum boleh dikirim.', 'error');
+        }
         showNotif("Membuat Struk Tagihan HD...", "success");
         try {
             const blob = await generateAndCopyReceipt(order);
@@ -2038,8 +2122,11 @@ export default function App() {
                 showNotif("Struk di-download! Silakan kirimkan ke WA Customer.", "success");
             }
 
-            // UPDATE DATABASE MENJADI BILL_SENT = TRUE
-            await supabase.from("orders").update({ bill_sent: true }).eq("id", order.id);
+            if (order.is_group_order) {
+                await supabase.rpc('admin_send_group_bill', { p_order_id: order.id });
+            } else {
+                await supabase.from("orders").update({ bill_sent: true }).eq("id", order.id);
+            }
 
             let phone = order.customer_wa.replace(/\D/g, '');
             if (phone.startsWith('08')) { phone = '62' + phone.substring(1); }

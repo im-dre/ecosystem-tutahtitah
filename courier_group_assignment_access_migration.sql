@@ -2,7 +2,9 @@
 -- Keeps the legacy orders.assigned_courier_id flow untouched.
 BEGIN;
 
-CREATE OR REPLACE FUNCTION public.courier_get_my_group_assignments()
+DROP FUNCTION IF EXISTS public.courier_get_my_group_assignments();
+
+CREATE FUNCTION public.courier_get_my_group_assignments()
 RETURNS TABLE (
   assignment_id uuid,
   order_id bigint,
@@ -24,7 +26,9 @@ RETURNS TABLE (
   tipe_layanan text,
   image_url text,
   order_created_at timestamptz,
-  failed_couriers jsonb
+  failed_couriers jsonb,
+  inputted_by text,
+  entrusted_items jsonb
 )
 LANGUAGE sql
 STABLE
@@ -52,7 +56,9 @@ AS $$
     o.tipe_layanan,
     o.image_url,
     o.created_at,
-    o.failed_couriers
+    o.failed_couriers,
+    o.inputted_by,
+    a.entrusted_items
   FROM public.order_assignments a
   JOIN public.orders o ON o.id = a.order_id
   JOIN public.employees e ON e.id = a.courier_id

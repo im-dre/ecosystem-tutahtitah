@@ -68,9 +68,13 @@ export default function DashboardLayout() {
         (payload) => {
           if (
             activeChatIds.includes(payload.new.chat_id) &&
-            payload.new.sender_type === 'customer'
+            payload.new.sender_type !== 'merchant'
           ) {
-            toast.success('Pesan baru dari Customer: ' + payload.new.content);
+            const senderLabel = payload.new.sender_type === 'customer' ? 'Customer' : 'Admin/Kurir';
+            toast.success(`Pesan baru dari ${senderLabel}: ${payload.new.content}`, {
+              duration: 5000,
+              onClick: () => navigate('/chats'),
+            });
           }
         }
       )
@@ -79,7 +83,7 @@ export default function DashboardLayout() {
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [activeChatIds, merchant?.id]);
+  }, [activeChatIds, merchant?.id, navigate]);
 
   const handleLogout = async () => {
     await signOut();
@@ -109,6 +113,7 @@ export default function DashboardLayout() {
     { name: 'Dashboard', path: '/', image: '/home-icon.webp', exact: true, show: true },
     { name: 'Produk', path: '/products', image: '/produk-icon.webp', show: true },
     { name: 'Pesanan', path: '/orders', image: '/file-icon.webp', show: isVerified },
+    { name: 'Pesan', path: '/chats', image: '/clock-icon.webp', show: isVerified },
     { name: 'Laporan', path: '/reports', image: '/chart-icon.webp', show: isVerified },
     { name: 'Pengaturan', path: '/settings', image: '/setting-icon.webp', show: true },
   ];

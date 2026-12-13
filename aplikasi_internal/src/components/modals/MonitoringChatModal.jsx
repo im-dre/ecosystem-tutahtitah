@@ -53,19 +53,22 @@ export default function MonitoringChatModal({
               <button className="flex-1 min-w-0 text-left" onClick={() => onOpenChat?.(chat.id)}>
                 <div className="flex items-center gap-2">
                   <p className="font-bold text-sm text-gray-900 truncate">{chat.displayName}</p>
-                  {chat.isDisabledByAdmin && <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 font-bold rounded bg-red-100 text-red-700"><Lock size={10} /> Dinonaktifkan</span>}
+                  {(chat.isDisabledByAdmin || chat.roomState === 'completed' || chat.roomState === 'cancelled') && <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 font-bold rounded bg-slate-100 text-slate-700"><Lock size={10} /> Disable/Selesai</span>}
+                  {chat.deletedByLabel && <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 font-bold rounded bg-amber-100 text-amber-800">Dihapus {chat.deletedByLabel}</span>}
                   <span className="ml-auto text-[10px] text-gray-400 whitespace-nowrap">{chat.lastTime ? dayjs(chat.lastTime).format('DD MMM, HH:mm') : '-'}</span>
                 </div>
                 <p className="text-xs text-gray-400 mt-0.5">{chat.displaySubtitle}</p>
                 <p className="text-xs text-gray-600 truncate mt-1">{chat.lastMessage || 'Belum ada pesan'}</p>
               </button>
-              <button
-                disabled={chat.isDisabledByAdmin || disablingChatId === chat.id}
-                onClick={() => onDisableChat?.(chat)}
-                className="shrink-0 rounded-xl bg-red-50 text-red-600 hover:bg-red-100 px-3 py-2 text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                {disablingChatId === chat.id ? 'Memproses...' : chat.isDisabledByAdmin ? 'Terkunci' : 'Nonaktifkan'}
-              </button>
+              {!chat.isDisabledByAdmin && chat.roomState !== 'completed' && chat.roomState !== 'cancelled' && !chat.deletedByLabel && (
+                <button
+                  disabled={disablingChatId === chat.id}
+                  onClick={() => onDisableChat?.(chat)}
+                  className="shrink-0 rounded-xl bg-red-50 text-red-600 hover:bg-red-100 px-3 py-2 text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  {disablingChatId === chat.id ? 'Memproses...' : 'Nonaktifkan'}
+                </button>
+              )}
             </article>
           ))}
         </div>

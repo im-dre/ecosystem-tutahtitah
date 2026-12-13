@@ -85,6 +85,7 @@ export default function CourierTugasAktifTab({
                                                 if (courierTugasSubTab === 'Kendala') return isHold;
                                                 return true;
                                             }).map(task => {
+                                                 const stateKey = task.assignment_id || task.id;
                                                 const isHold = task.status === 'hold';
                                                 const isWaiting = task.failed_couriers && task.failed_couriers.some(fc => fc.id === user.id) && task.status === 'processing';
                                                 const jastipItemsObj = task.tipe_layanan === 'Belanja' ? parseJastipItemsObjects(task.raw_order_text) : [];
@@ -106,7 +107,7 @@ export default function CourierTugasAktifTab({
                                                     {task.inputted_by && (
                                                         <div className="flex items-center gap-1 mb-1.5 text-[10px] text-gray-500 font-medium">
                                                             <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 256 256" fill="currentColor"><path d="M230.92,212c-15.23-26.33-38.7-45.21-66.09-54.16a72,72,0,1,0-73.66,0C63.78,166.78,40.31,185.66,25.08,212a8,8,0,1,0,13.85,8c18.84-32.56,52.14-52,89.07-52s70.23,19.44,89.07,52a8,8,0,1,0,13.85-8ZM72,96a56,56,0,1,1,56,56A56.06,56.06,0,0,1,72,96Z"></path></svg>
-                                                            Diinput oleh: {task.inputted_by}
+                                                            Diinput oleh: {task.inputted_by_name || task.inputted_by}
                                                         </div>
                                                     )}
                                                     <div className="mb-2"><ServiceBadge type={task.tipe_layanan} /></div>
@@ -135,7 +136,7 @@ export default function CourierTugasAktifTab({
                                                                     </div>
                                                                     <div className="space-y-2 mb-3">
                                                                         {jastipItemsObj.map((itemObj, idx) => {
-                                                                            const userPrice = jastipPrices[`${task.id}_${idx}`];
+                                                                             const userPrice = jastipPrices[`${stateKey}_${idx}`];
                                                                             const finalPrice = userPrice !== undefined ? parseFloat(userPrice || 0) : itemObj.defaultPrice;
                                                                             return (
                                                                                 <div key={idx} className="flex justify-between items-start gap-2">
@@ -153,7 +154,7 @@ export default function CourierTugasAktifTab({
                                                                     )}
                                                                     <div className="border-t border-blue-200 pt-2 flex justify-between items-center">
                                                                         <span className="text-[10px] font-bold text-gray-500 uppercase">Subtotal Belanja:</span>
-                                                                        <span className="text-sm font-bold text-blue-700">Rp {calculateJastipTotal(task.id, task.raw_order_text).toLocaleString('id-ID')}</span>
+                                                                         <span className="text-sm font-bold text-blue-700">Rp {calculateJastipTotal(stateKey, task.raw_order_text).toLocaleString('id-ID')}</span>
                                                                     </div>
                                                                 </div>
                                                             ) : (
@@ -171,12 +172,12 @@ export default function CourierTugasAktifTab({
                                                                         </button>
                                                                     </div>
                                                                     {jastipItemsObj.map((itemObj, idx) => {
-                                                                        const userPrice = jastipPrices[`${task.id}_${idx}`];
+                                                                         const userPrice = jastipPrices[`${stateKey}_${idx}`];
                                                                         const displayVal = userPrice !== undefined ? userPrice : (itemObj.defaultPrice > 0 ? itemObj.defaultPrice : '');
                                                                         return (
                                                                             <div key={idx} className="bg-gray-50 p-2.5 rounded-xl border border-gray-200 flex flex-col gap-2 mb-2 shadow-inner">
                                                                                 <div className="flex items-start gap-2">
-                                                                                    <input type="checkbox" className="mt-1 w-4 h-4 rounded text-[#004aad] focus:ring-[#004aad]" checked={!!jastipChecked[`${task.id}_${idx}`]} onChange={(e) => updateJastipChecked(task.id, idx, e.target.checked)} />
+                                                                                         <input type="checkbox" className="mt-1 w-4 h-4 rounded text-[#004aad] focus:ring-[#004aad]" checked={!!jastipChecked[`${stateKey}_${idx}`]} onChange={(e) => updateJastipChecked(stateKey, idx, e.target.checked)} />
                                                                                     <span className="text-xs font-medium text-gray-800">{itemObj.name}</span>
                                                                                 </div>
                                                                                 {task.status !== 'hold' && (
@@ -185,7 +186,7 @@ export default function CourierTugasAktifTab({
                                                                                         placeholder="Harga Barang (Rp)"
                                                                                         className="w-full text-xs p-2 rounded-lg border border-gray-200 focus:outline-none focus:border-[#004aad] font-bold text-[#004aad]"
                                                                                         value={displayVal}
-                                                                                        onChange={(e) => updateJastipPrice(task.id, idx, e.target.value)}
+                                                                                         onChange={(e) => updateJastipPrice(stateKey, idx, e.target.value)}
                                                                                     />
                                                                                 )}
                                                                             </div>
@@ -193,7 +194,7 @@ export default function CourierTugasAktifTab({
                                                                     })}
                                                                     <div className="border-t border-gray-200 pt-2 mb-1 flex justify-between items-center">
                                                                         <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Subtotal Belanja:</span>
-                                                                        <span className="text-sm font-bold text-[#004aad]">Rp {calculateJastipTotal(task.id, task.raw_order_text).toLocaleString('id-ID')}</span>
+                                                                         <span className="text-sm font-bold text-[#004aad]">Rp {calculateJastipTotal(stateKey, task.raw_order_text).toLocaleString('id-ID')}</span>
                                                                     </div>
                                                                 </>
                                                             )}
@@ -224,12 +225,12 @@ export default function CourierTugasAktifTab({
                                                                 {titipanObj.length > 0 ? (
                                                                     <>
                                                                         {titipanObj.map((itemObj, idx) => {
-                                                                            const userPrice = jastipPrices[`${task.id}_titipan_${idx}`];
+                                                                             const userPrice = jastipPrices[`${stateKey}_titipan_${idx}`];
                                                                             const displayVal = userPrice !== undefined ? userPrice : (itemObj.defaultPrice > 0 ? itemObj.defaultPrice : '');
                                                                             return (
-                                                                                <div key={idx} className="bg-gray-50 p-2.5 rounded-xl border border-gray-200 flex flex-col gap-2 mb-2 shadow-inner">
-                                                                                    <div className="flex items-start gap-2">
-                                                                                        <input type="checkbox" className="mt-1 w-4 h-4 rounded text-[#004aad] focus:ring-[#004aad]" checked={!!jastipChecked[`${task.id}_titipan_${idx}`]} onChange={(e) => updateJastipChecked(task.id, `titipan_${idx}`, e.target.checked)} />
+                                                                                 <div key={idx} className="bg-gray-50 p-2.5 rounded-xl border border-gray-200 flex flex-col gap-2 mb-2 shadow-inner">
+                                                                                     <div className="flex items-start gap-2">
+                                                                                         <input type="checkbox" className="mt-1 w-4 h-4 rounded text-[#004aad] focus:ring-[#004aad]" checked={!!jastipChecked[`${stateKey}_titipan_${idx}`]} onChange={(e) => updateJastipChecked(stateKey, `titipan_${idx}`, e.target.checked)} />
                                                                                         <span className="text-xs font-medium text-gray-800">{itemObj.name}</span>
                                                                                     </div>
                                                                                     {task.status !== 'hold' && (
@@ -238,7 +239,7 @@ export default function CourierTugasAktifTab({
                                                                                             placeholder="Harga Barang (Rp)"
                                                                                             className="w-full text-xs p-2 rounded-lg border border-gray-200 focus:outline-none focus:border-[#004aad] font-bold text-[#004aad]"
                                                                                             value={displayVal}
-                                                                                            onChange={(e) => updateJastipPrice(task.id, `titipan_${idx}`, e.target.value)}
+                                                                                             onChange={(e) => updateJastipPrice(stateKey, `titipan_${idx}`, e.target.value)}
                                                                                         />
                                                                                     )}
                                                                                 </div>
@@ -247,7 +248,7 @@ export default function CourierTugasAktifTab({
                                                                         <div className="border-t border-gray-200 pt-2 mb-1 flex justify-between items-center">
                                                                             <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Subtotal Titipan:</span>
                                                                             <span className="text-sm font-bold text-[#004aad]">Rp {titipanObj.reduce((sum, itemObj, idx) => {
-                                                                                const userPrice = jastipPrices[`${task.id}_titipan_${idx}`];
+                                                                                 const userPrice = jastipPrices[`${stateKey}_titipan_${idx}`];
                                                                                 const finalPrice = (userPrice !== undefined && userPrice !== "") ? parseFloat(userPrice) : itemObj.defaultPrice;
                                                                                 return sum + (finalPrice || 0);
                                                                             }, 0).toLocaleString('id-ID')}</span>
@@ -292,12 +293,12 @@ export default function CourierTugasAktifTab({
                                                                 {titipanObj.length > 0 ? (
                                                                     <>
                                                                         {titipanObj.map((itemObj, idx) => {
-                                                                            const userPrice = jastipPrices[`${task.id}_titipan_${idx}`];
+                                                                             const userPrice = jastipPrices[`${stateKey}_titipan_${idx}`];
                                                                             const displayVal = userPrice !== undefined ? userPrice : (itemObj.defaultPrice > 0 ? itemObj.defaultPrice : '');
                                                                             return (
                                                                                 <div key={idx} className="bg-gray-50 p-2.5 rounded-xl border border-gray-200 flex flex-col gap-2 mb-2 shadow-inner">
                                                                                     <div className="flex items-start gap-2">
-                                                                                        <input type="checkbox" className="mt-1 w-4 h-4 rounded text-[#004aad] focus:ring-[#004aad]" checked={!!jastipChecked[`${task.id}_titipan_${idx}`]} onChange={(e) => updateJastipChecked(task.id, `titipan_${idx}`, e.target.checked)} />
+                                                                                         <input type="checkbox" className="mt-1 w-4 h-4 rounded text-[#004aad] focus:ring-[#004aad]" checked={!!jastipChecked[`${stateKey}_titipan_${idx}`]} onChange={(e) => updateJastipChecked(stateKey, `titipan_${idx}`, e.target.checked)} />
                                                                                         <span className="text-xs font-medium text-gray-800">{itemObj.name}</span>
                                                                                     </div>
                                                                                     {task.status !== 'hold' && (
@@ -306,7 +307,7 @@ export default function CourierTugasAktifTab({
                                                                                             placeholder="Harga Barang (Rp)"
                                                                                             className="w-full text-xs p-2 rounded-lg border border-gray-200 focus:outline-none focus:border-[#004aad] font-bold text-[#004aad]"
                                                                                             value={displayVal}
-                                                                                            onChange={(e) => updateJastipPrice(task.id, `titipan_${idx}`, e.target.value)}
+                                                                                             onChange={(e) => updateJastipPrice(stateKey, `titipan_${idx}`, e.target.value)}
                                                                                         />
                                                                                     )}
                                                                                 </div>

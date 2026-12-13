@@ -70,7 +70,7 @@ export default function AdminOperasionalTab({ adminOperasionalTab, setAdminOpera
                     {o.inputted_by && (
                         <div className="flex items-center gap-1 mb-1.5 text-[10px] text-gray-500 font-medium">
                             <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 256 256" fill="currentColor"><path d="M230.92,212c-15.23-26.33-38.7-45.21-66.09-54.16a72,72,0,1,0-73.66,0C63.78,166.78,40.31,185.66,25.08,212a8,8,0,1,0,13.85,8c18.84-32.56,52.14-52,89.07-52s70.23,19.44,89.07,52a8,8,0,1,0,13.85-8ZM72,96a56,56,0,1,1,56,56A56.06,56.06,0,0,1,72,96Z"></path></svg>
-                            Diinput oleh: {o.inputted_by}
+                            Diinput oleh: {o.inputted_by_name || o.inputted_by}
                         </div>
                     )}
                     <div className="flex justify-between items-start mb-3 relative z-10">
@@ -174,7 +174,7 @@ export default function AdminOperasionalTab({ adminOperasionalTab, setAdminOpera
                             {o.inputted_by && (
                                 <div className="flex items-center gap-1 mb-1.5 pl-2 text-[10px] text-gray-500 font-medium relative z-10">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 256 256" fill="currentColor"><path d="M230.92,212c-15.23-26.33-38.7-45.21-66.09-54.16a72,72,0,1,0-73.66,0C63.78,166.78,40.31,185.66,25.08,212a8,8,0,1,0,13.85,8c18.84-32.56,52.14-52,89.07-52s70.23,19.44,89.07,52a8,8,0,1,0,13.85-8ZM72,96a56,56,0,1,1,56,56A56.06,56.06,0,0,1,72,96Z"></path></svg>
-                                    Diinput oleh: {o.inputted_by}
+                                    Diinput oleh: {o.inputted_by_name || o.inputted_by}
                                 </div>
                             )}
                             <div className="flex justify-between items-start mb-2 pl-2 relative z-10">
@@ -286,9 +286,9 @@ export default function AdminOperasionalTab({ adminOperasionalTab, setAdminOpera
                                             <span className="text-[11px] font-extrabold text-gray-800 uppercase">Grand Total:</span>
                                             <span className="text-sm font-extrabold text-blue-700 notranslate">Rp {(parseFloat(o.total_price || 0) + parseFloat(o.delivery_fee || 0)).toLocaleString('id-ID')}</span>
                                         </div>
-                                        <button onClick={() => onSendBillToCustomer(o)} className="w-full bg-[#25D366] hover:bg-[#128C7E] text-white py-2.5 rounded-lg text-[11px] font-bold shadow-md transition flex items-center justify-center gap-1.5">
+                                        <button onClick={() => onSendBillToCustomer(o)} disabled={o.is_group_order && o.group_bill_ready !== true} className="w-full bg-[#25D366] hover:bg-[#128C7E] text-white py-2.5 rounded-lg text-[11px] font-bold shadow-md transition flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed">
                                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 256 256"><path d="M187.58,144.84l-32-16a8,8,0,0,0-8,.5l-14.69,9.8a40.55,40.55,0,0,1-38.6-38.6l9.8-14.69a8,8,0,0,0,.5-8l-16-32A8,8,0,0,0,80,40a24,24,0,0,0-24,24c0,76.22,63.78,140,140,140a24,24,0,0,0,24-24A8,8,0,0,0,211.58,172.58Z" opacity="0.2"></path><path d="M232,112.44v37.66a8,8,0,0,1-16,0V112.44A88,88,0,0,0,128.44,24a8,8,0,0,1,0-16A104,104,0,0,1,232,112.44Zm-47.53,8.08a8,8,0,0,0-11.31-11.31A39.9,39.9,0,0,0,144.88,80.89a8,8,0,0,0,0,16A23.94,23.94,0,0,1,184.47,120.52ZM128,24A104,104,0,0,0,36.18,176.88L24.83,210.93a16,16,0,0,0,20.24,20.24l34.05-11.35A104,104,0,1,0,128,24Zm0,192a87.87,87.87,0,0,1-44.06-11.81,8,8,0,0,0-6.54-.67L40,216,52.47,178.6a8,8,0,0,0-.66-6.54A88,88,0,1,1,128,216Zm65.76-60.45a24,24,0,0,1-23.7,28.45c-66,0-120-54-120-120a24,24,0,0,1,28.45-23.71,16,16,0,0,1,13.12,11.62l16,32a16,16,0,0,1-1,16L91.9,114.61a56.55,56.55,0,0,0,49.49,49.49l14.69-14.73a16,16,0,0,1,16-1l32,16A16,16,0,0,1,216,177.58l-22.24,38.53Z"></path></svg>
-                                            {o.bill_sent ? 'Kirim Ulang Struk ke Customer' : 'Kirim Tagihan ke Customer'}
+                                            {o.is_group_order && o.group_bill_ready !== true ? 'Menunggu Semua Bill Kurir' : (o.bill_sent ? 'Kirim Ulang Struk ke Customer' : 'Kirim Tagihan ke Customer')}
                                         </button>
                                     </div>
                                 )}

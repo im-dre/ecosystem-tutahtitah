@@ -16,7 +16,7 @@ const formatDateGroup = (dateString) => {
 };
 
 // Render message bubble content
-function MessageBubble({ msg, isMine, onLongPress }) {
+function MessageBubble({ msg, isMine, senderName, onLongPress }) {
   let content = null;
   let meta = null;
   if (msg.metadata) {
@@ -69,7 +69,7 @@ function MessageBubble({ msg, isMine, onLongPress }) {
   if (!content) {
     content = <p className="text-sm whitespace-pre-wrap break-words">{msg.content}</p>;
   }
-  const senderName = meta?.sender_name || (msg.sender_type === 'customer' ? msg.customer_name : 'Admin/Kurir');
+  const displayedSenderName = senderName || meta?.sender_name || (msg.sender_type === 'customer' ? msg.customer_name : 'Admin/Kurir');
   return (
     <div
       className={`flex flex-col ${isMine ? 'items-end' : 'items-start'} mb-1`}
@@ -77,7 +77,7 @@ function MessageBubble({ msg, isMine, onLongPress }) {
       onTouchEnd={() => onLongPress && onLongPress(null)}
       onContextMenu={(e) => { e.preventDefault(); onLongPress && onLongPress(msg); }}
     >
-      <p className="mb-1 px-1 text-[10px] font-semibold text-gray-400">{senderName}</p>
+      <p className="mb-1 px-1 text-[10px] font-semibold text-gray-400">{displayedSenderName}</p>
       <div className={`max-w-[75%] rounded-2xl px-3 py-2 shadow-sm ${isMine
         ? 'bg-[#004aad] text-white rounded-br-sm'
         : 'bg-white text-gray-900 rounded-bl-sm border border-gray-100'
@@ -126,6 +126,8 @@ export default function InternalChatRoom({
   const messagesEndRef = useRef(null);
   const longPressTimer = useRef(null);
   const loadMoreScrollPositionRef = useRef(null);
+  const currentEmployeeId = currentUser?.employee_id || currentUser?.current_employee_id || currentUser?.id;
+  const currentEmployeeName = currentUser?.name || currentUser?.full_name || 'Anda';
 
   const scrollToBottom = () => messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
 
@@ -319,6 +321,9 @@ export default function InternalChatRoom({
                     key={msg.id}
                     msg={msg}
                     isMine={isMine}
+                    senderName={msg.sender_id === currentEmployeeId
+                      ? currentEmployeeName
+                      : (msg.sender_name || msg.metadata?.sender_name || participantName || 'Admin/Kurir')}
                     onLongPress={(m) => {
                       if (m === null) { handleTouchEnd(); return; }
                       handleTouchStart(m);
